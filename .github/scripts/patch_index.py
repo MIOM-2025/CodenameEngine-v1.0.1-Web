@@ -19,6 +19,39 @@ elif '</body>' in html:
 else:
     html = html + NEWLINE + pad
 
+GATE = """<script>
+(function () {
+  if (window.__cneGateInstalled) return;
+  window.__cneGateInstalled = true;
+  window.__cneStart = function () {
+    if (window.__cneStarted) return;
+    window.__cneStarted = true;
+    var gate = document.getElementById('cne-gate');
+    if (gate && gate.parentNode) gate.parentNode.removeChild(gate);
+    if (window.__cneEmbed) window.__cneEmbed();
+  };
+  document.addEventListener('pointerdown', window.__cneStart, true);
+  document.addEventListener('keydown', window.__cneStart, true);
+})();
+</script>
+<div id="cne-gate" style="position:fixed;inset:0;z-index:2147483640;display:flex;align-items:center;justify-content:center;background:#0d0d12;color:#e8e8f0;font:600 20px system-ui,sans-serif;cursor:pointer;user-select:none;text-align:center"><div>点击开始<br><span style="font:400 13px system-ui,sans-serif;opacity:.65">tap to start</span></div></div>"""
+
+# the asset table is unreadable at runtime on the inlined web build, so the build
+# also writes the flat list of ids next to the engine and the page loads it first
+if 'asset-ids.js' not in html:
+    tag = '<script type="text/javascript" src="./asset-ids.js"></script>'
+    engine = re.search(r'<script[^>]*src="[^"]*CodenameEngine\.js', html)
+    if engine:
+        html = html[:engine.start()] + tag + NEWLINE + html[engine.start():]
+    elif '</head>' in html:
+        html = html.replace('</head>', tag + NEWLINE + '</head>', 1)
+
+# browsers only allow audio after a gesture; the engine starts from the first tap
+if 'cne-gate' not in html:
+    html = re.sub(r'lime\.embed\s*\(([^;]*?)\);',
+                  lambda m: 'window.__cneEmbed = function () { lime.embed(' + m.group(1) + '); };' + NEWLINE + GATE,
+                  html, count=1)
+
 rev = os.environ.get('GITHUB_SHA', '')[:7]
 if rev:
     html = re.sub(r'(src="[^"]*\.js)(\?[^"]*)?(")',

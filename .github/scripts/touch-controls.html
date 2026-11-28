@@ -78,3 +78,30 @@
   });
 })();
 </script>
+
+<script id="cne-audio-unlock">
+(function(){
+  function unlock(){
+    try{
+      var H=window.Howler; if(!H) return;
+      if(H.ctx && H.ctx.state!=="running") H.ctx.resume();
+      if(typeof H._autoUnlock==="function") H._autoUnlock();
+      if(H._howls){
+        for(var i=0;i<H._howls.length;i++){
+          var h=H._howls[i];
+          try{
+            if(!h || !h._sounds) continue;
+            // only the looping track is restarted, never the one shots
+            for(var j=0;j<h._sounds.length;j++){
+              var snd=h._sounds[j];
+              if(snd && snd._paused && snd._loop){ h.play(); break; }
+            }
+          }catch(e){}
+        }
+      }
+    }catch(e){}
+  }
+  ['pointerdown','touchstart','touchend','mousedown','click','keydown'].forEach(function(e){document.addEventListener(e,unlock,true);});
+  var n=0,t=setInterval(function(){unlock();if(++n>120)clearInterval(t);},250);
+})();
+</script>

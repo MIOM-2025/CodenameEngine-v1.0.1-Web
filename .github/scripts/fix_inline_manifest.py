@@ -11,6 +11,8 @@ the title screen renders immediately. Character and stage art and the song track
 are fetched right before the play state, behind a loading bar, because lime
 resolves images synchronously and a browser can only wait between states.
 """
+import json
+import os
 import sys
 
 from urllib.parse import unquote
@@ -57,6 +59,7 @@ def trim(serialized):
     if not s or s[0] != 'a':
         raise ValueError('manifest root is not an array')
     edits = []
+    entries = []
     seen = 0
     changed = 0
     i = 1
@@ -92,11 +95,13 @@ def trim(serialized):
             if s[preload_pos] == 't' and should_defer(eid, etype):
                 edits.append(preload_pos)
                 changed += 1
+        if eid:
+            entries.append((eid, etype or 'BINARY'))
         i = j + 1
     chars = list(s)
     for p in edits:
         chars[p] = 'f'
-    return ''.join(chars), seen, changed
+    return ''.join(chars), seen, changed, entries
 
 
 def patch_js(path, verbose=True):
@@ -106,6 +111,8 @@ def patch_js(path, verbose=True):
     seen_total = 0
     changed_total = 0
     count = 0
+    entries = []
+    entry_seen = set()
 
     while True:
         i = src.find(PREFIX, cursor)
@@ -118,11 +125,15 @@ def patch_js(path, verbose=True):
         body = src[start:end]
         out.append(src[cursor:start])
         if body and body[0] == 'a' and body[-1] == 'h':
-            fixed, seen, changed = trim(body)
+            fixed, seen, changed, found = trim(body)
             seen_total += seen
             changed_total += changed
             count += 1
             out.append(fixed)
+            for entry in found:
+                if entry not in entry_seen:
+                    entry_seen.add(entry)
+                    entries.append(entry)
         else:
             out.append(body)
         cursor = end
@@ -132,12 +143,24 @@ def patch_js(path, verbose=True):
     if result != src:
         open(path, 'w', encoding='utf-8').write(result)
     if verbose:
-        print('%s: %d manifests, %d flags, %d audio entries lazy'
-              % (path, count, seen_total, changed_total))
-    return seen_total, changed_total
+        print('%s: %d manifests, %d flags, %d audio entries lazy, %d ids'
+              % (path, count, seen_total, changed_total, len(entries)))
+    return entries
 
 
 if __name__ == '__main__':
+    entries = []
+    entry_seen = set()
     for p in sys.argv[1:]:
-        patch_js(p)
+        for entry in patch_js(p):
+            if entry not in entry_seen:
+                entry_seen.add(entry)
+                entries.append(entry)
+
+    if sys.argv[1:]:
+        target = os.path.join(os.path.dirname(os.path.abspath(sys.argv[1])), 'asset-ids.js')
+        body = ',\n'.join('{"id":%s,"t":%s}' % (json.dumps(i), json.dumps(t)) for i, t in entries)
+        with open(target, 'w', encoding='utf-8') as fh:
+            fh.write('window.__CNE_ASSETS=[\n' + body + '\n];\n')
+        print('%s: %d asset ids exported' % (target, len(entries)))
 

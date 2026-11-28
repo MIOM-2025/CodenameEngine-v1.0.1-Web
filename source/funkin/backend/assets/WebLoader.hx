@@ -34,79 +34,125 @@ class WebLoader
 	{
 		try
 		{
-			var lib = lime.utils.Assets.getLibrary("assets");
-			if (lib == null) return;
-			@:privateAccess
-			for (id in lib.types.keys())
+			var libs = __libraries();
+			var def = __defaultLibrary();
+			for (lib in libs)
 			{
-				try
+				@:privateAccess
+				for (id in lib.types.keys())
 				{
+					var kind:String = lib.types.get(id);
+					if (kind == null) continue;
+					var keys:Array<String> = [id];
 					var url = lib.getPath(id);
-					if (url == null || url == id) continue;
-					if (lib.cachedImages.exists(id)) lib.cachedImages.set(url, lib.cachedImages.get(id));
-					if (lib.cachedFonts.exists(id)) lib.cachedFonts.set(url, lib.cachedFonts.get(id));
-					if (lib.cachedText.exists(id)) lib.cachedText.set(url, lib.cachedText.get(id));
-					if (lib.cachedBytes.exists(id)) lib.cachedBytes.set(url, lib.cachedBytes.get(id));
-					if (lib.cachedAudioBuffers.exists(id)) lib.cachedAudioBuffers.set(url, lib.cachedAudioBuffers.get(id));
+					if (url != null && url != id) keys.push(url);
+					var plain = StringTools.urlDecode(id);
+					if (plain != id) keys.push(plain);
+					if (plain.substr(0, 7) == "assets/") keys.push(plain.substr(7));
+					for (k in keys) __copy(lib, lib, id, k, kind);
+					if (def != null && def != lib)
+						for (k in keys) __copy(lib, def, id, k, kind);
 				}
-				catch (e:Dynamic) {}
 			}
 		}
 		catch (e:Dynamic) {}
 	}
 
-	@:noCompletion private static function __aliasDecoded(lib:AssetLibrary, items:Array<{id:String, type:String}>):Void
+	/**
+		The engine keeps its own list under the name "default" and the manifest
+		libraries live inside that list, so every lookup that asked lime for
+		"assets" used to come back null.
+	**/
+	@:noCompletion private static function __libraries():Array<AssetLibrary>
 	{
-		@:privateAccess
-		for (item in items)
+		var out:Array<AssetLibrary> = [];
+		function add(l:AssetLibrary):Void
 		{
-			var plain = StringTools.urlDecode(item.id);
-			if (plain == item.id) continue;
+			if (l == null) return;
+			for (e in out) if (e == l) return;
+			out.push(l);
+		}
+
+		var def = __defaultLibrary();
+		if (def != null)
+		{
+			add(def);
 			try
 			{
-				switch (item.type)
+				if (Std.isOfType(def, AssetsLibraryList))
 				{
-					case AssetType.IMAGE:
-						var v = lib.getImage(item.id);
-						if (v != null) lib.cachedImages.set(plain, v);
-					case AssetType.FONT:
-						var v = lib.getFont(item.id);
-						if (v != null) lib.cachedFonts.set(plain, v);
-					case AssetType.TEXT:
-						var v = lib.getText(item.id);
-						if (v != null) lib.cachedText.set(plain, v);
-					case AssetType.BINARY:
-						var v = lib.getBytes(item.id);
-						if (v != null) lib.cachedBytes.set(plain, v);
-					default:
-						var v = lib.getAudioBuffer(item.id);
-						if (v != null) lib.cachedAudioBuffers.set(plain, v);
+					var list:AssetsLibraryList = cast def;
+					for (l in list.libraries) add(l);
 				}
 			}
 			catch (e:Dynamic) {}
 		}
+
+		try
+		{
+			@:privateAccess
+			for (name in lime.utils.Assets.libraries.keys()) add(lime.utils.Assets.getLibrary(name));
+		}
+		catch (e:Dynamic) {}
+
+		return out;
+	}
+
+	@:noCompletion private static function __defaultLibrary():AssetLibrary
+	{
+		var def:AssetLibrary = null;
+		try
+		{
+			def = lime.utils.Assets.getLibrary("default");
+		}
+		catch (e:Dynamic) {}
+
+		if (def == null)
+		{
+			try
+			{
+				def = openfl.utils.Assets.getLibrary("default");
+			}
+			catch (e:Dynamic) {}
+		}
+
+		return def;
+	}
+
+	@:privateAccess
+	@:noCompletion private static function __copy(src:AssetLibrary, dst:AssetLibrary, from:String, to:String, kind:String):Void
+	{
+		try
+		{
+			switch (kind)
+			{
+				case AssetType.IMAGE:
+					var v = src.cachedImages.get(from);
+					if (v != null) dst.cachedImages.set(to, v);
+				case AssetType.FONT:
+					var v = src.cachedFonts.get(from);
+					if (v != null) dst.cachedFonts.set(to, v);
+				case AssetType.TEXT:
+					var v = src.cachedText.get(from);
+					if (v != null) dst.cachedText.set(to, v);
+				case AssetType.BINARY:
+					var v = src.cachedBytes.get(from);
+					if (v != null) dst.cachedBytes.set(to, v);
+				default:
+					var v = src.cachedAudioBuffers.get(from);
+					if (v != null) dst.cachedAudioBuffers.set(to, v);
+			}
+		}
+		catch (e:Dynamic) {}
 	}
 	public static function preload(prefixes:Array<String>, onProgress:Int->Int->Void, done:Void->Void):Void
 	{
-		var lib:AssetLibrary = null;
-		try
-		{
-			lib = lime.utils.Assets.getLibrary("assets");
-		}
-		catch (e:Dynamic) {}
+		var libs = __libraries();
+		var def = __defaultLibrary();
 
-		if (lib == null)
+		if (libs.length == 0)
 		{
-			try
-			{
-				lib = openfl.utils.Assets.getLibrary("assets");
-			}
-			catch (e:Dynamic) {}
-		}
-
-		if (lib == null)
-		{
-			// nothing can be fetched without the library; report it as progress so the
+			// nothing can be fetched without a library; report it as progress so the
 			// loading state shows the failure instead of flickering past
 			onProgress(0, 0);
 			haxe.Timer.delay(done, 800);
@@ -147,25 +193,63 @@ class WebLoader
 			return out;
 		}
 
-		var items = collect(lib);
-		if (items.length == 0)
+		// the build also writes the flat id list to asset-ids.js, because the table
+		// itself can come back empty from an inlined manifest; that list is read
+		// synchronously and needs no fetch, so it is the reliable source
+		function fromExport():Array<{id:String, type:String}>
 		{
-			// the named library can come back without entries on a build that inlined
-			// its table, so every loaded library is tried before giving up
-			var seen:Map<String, Bool> = [];
-			@:privateAccess
-			for (name in lime.utils.Assets.libraries.keys())
+			var out:Array<{id:String, type:String}> = [];
+			try
 			{
-				var other = lime.utils.Assets.getLibrary(name);
-				if (other == null || other == lib) continue;
-				for (item in collect(other))
+				var win:Dynamic = js.Browser.window;
+				var list:Dynamic = Reflect.field(win, "__CNE_ASSETS");
+				if (list == null) return out;
+				var arr:Array<Dynamic> = cast list;
+				for (entry in arr)
+				{
+					var id:String = Reflect.field(entry, "id");
+					var kind:String = Reflect.field(entry, "t");
+					if (id == null || id == "" || kind == null) continue;
+					if (!wanted(id)) continue;
+					out.push({id: id, type: kind});
+				}
+			}
+			catch (e:Dynamic) {}
+			return out;
+		}
+
+		function collectAll():Array<{id:String, type:String}>
+		{
+			var out:Array<{id:String, type:String}> = [];
+			var seen:Map<String, Bool> = [];
+			for (l in libs)
+				for (item in collect(l))
 					if (!seen.exists(item.id))
 					{
 						seen.set(item.id, true);
-						items.push(item);
+						out.push(item);
 					}
-			}
+			return out;
 		}
+
+		function ownerOf(id:String):AssetLibrary
+		{
+			for (l in libs)
+				if (l.getPath(id) != null) return l;
+			return def != null ? def : libs[0];
+		}
+
+		// the song tracks are streamed through an audio element; decoding them into
+		// an AudioBuffer would keep a whole song of PCM in memory
+		function streamed(id:String):Bool
+		{
+			var plain = StringTools.urlDecode(id);
+			if (plain.substr(0, 7) == "assets/") plain = plain.substr(7);
+			return plain.substr(0, 6) == "songs/";
+		}
+
+		var items = fromExport();
+		if (items.length == 0) items = collectAll();
 
 		var ids = items;
 
@@ -187,7 +271,18 @@ class WebLoader
 			if (loaded >= total && !finished)
 			{
 				finished = true;
-				__aliasDecoded(lib, ids);
+				for (item in ids)
+				{
+					var owner = ownerOf(item.id);
+					if (owner == null) continue;
+					var plain = StringTools.urlDecode(item.id);
+					var keys:Array<String> = [item.id];
+					if (plain != item.id) keys.push(plain);
+					if (plain.substr(0, 7) == "assets/") keys.push(plain.substr(7));
+					for (k in keys) __copy(owner, owner, item.id, k, item.type);
+					if (def != null && def != owner)
+						for (k in keys) __copy(owner, def, item.id, k, item.type);
+				}
 				aliasAll();
 				done();
 			}
@@ -212,13 +307,26 @@ class WebLoader
 
 		for (item in ids)
 		{
+			if ((item.type == AssetType.MUSIC || item.type == AssetType.SOUND) && streamed(item.id))
+			{
+				tick();
+				continue;
+			}
+
+			var owner = ownerOf(item.id);
+			if (owner == null)
+			{
+				tick();
+				continue;
+			}
+
 			switch (item.type)
 			{
-				case AssetType.IMAGE: track(lib.loadImage(item.id));
-				case AssetType.FONT: track(lib.loadFont(item.id));
-				case AssetType.TEXT: track(lib.loadText(item.id));
-				case AssetType.BINARY: track(lib.loadBytes(item.id));
-				default: track(lib.loadAudioBuffer(item.id));
+				case AssetType.IMAGE: track(owner.loadImage(item.id));
+				case AssetType.FONT: track(owner.loadFont(item.id));
+				case AssetType.TEXT: track(owner.loadText(item.id));
+				case AssetType.BINARY: track(owner.loadBytes(item.id));
+				default: track(owner.loadAudioBuffer(item.id));
 			}
 		}
 	}
