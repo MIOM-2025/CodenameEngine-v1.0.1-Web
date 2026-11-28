@@ -47,10 +47,17 @@ if 'asset-ids.js' not in html:
         html = html.replace('</head>', tag + NEWLINE + '</head>', 1)
 
 # browsers only allow audio after a gesture; the engine starts from the first tap
+# the wrapper stays inside the original script tag, and the gate markup is added
+# at the end of the body so no script tag is ever nested inside another one
 if 'cne-gate' not in html:
     html = re.sub(r'lime\.embed\s*\(([^;]*?)\);',
-                  lambda m: 'window.__cneEmbed = function () { lime.embed(' + m.group(1) + '); };' + NEWLINE + GATE,
+                  lambda m: 'window.__cneEmbed = function () { lime.embed(' + m.group(1) + '); };',
                   html, count=1)
+
+    if '</body>' in html:
+        html = html.replace('</body>', GATE + NEWLINE + '</body>', 1)
+    else:
+        html = html + NEWLINE + GATE
 
 rev = os.environ.get('GITHUB_SHA', '')[:7]
 if rev:

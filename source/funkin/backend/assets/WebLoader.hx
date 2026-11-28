@@ -139,7 +139,7 @@ class WebLoader
 		{
 			@:privateAccess
 			for (k in keys)
-				if (!lib.types.exists(k)) lib.types.set(k, kind);
+				if (!lib.types.exists(k)) lib.types.set(k, cast kind);
 		}
 		catch (e:Dynamic) {}
 	}
