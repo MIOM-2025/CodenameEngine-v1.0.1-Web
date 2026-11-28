@@ -125,16 +125,16 @@ class AssetsLibraryList extends AssetLibrary {
 		var out:Array<String> = [];
 		if (l == null || folder == null) return out;
 
-		// ids in the table are the paths inside the library and may or may not carry
-		// the "assets/" prefix the caller uses, so both spellings are tried
+		// ids in the table are url escaped and keep the "assets/" prefix, while
+		// callers pass a plain path, so both are normalised before comparing
 		var prefixes:Array<String> = [];
-		var bare = folder;
+		var bare = StringTools.urlDecode(folder);
 		if (bare.substr(0, 7) == "assets/") bare = bare.substr(7);
 		prefixes.push(bare);
 		if (bare != folder)
-			prefixes.push(folder);
+			prefixes.push(StringTools.urlDecode(folder));
 		else
-			prefixes.push("assets/" + folder);
+			prefixes.push("assets/" + bare);
 
 		for (i in 0...prefixes.length)
 		{
@@ -160,13 +160,14 @@ class AssetsLibraryList extends AssetLibrary {
 		for (id in ids)
 		{
 			if (id == null) continue;
+			var decoded = StringTools.urlDecode(id);
 
 			var rest:Null<String> = null;
 			for (prefix in prefixes)
 			{
-				if (id.length > prefix.length && id.substr(0, prefix.length) == prefix)
+				if (decoded.length > prefix.length && decoded.substr(0, prefix.length) == prefix)
 				{
-					rest = id.substr(prefix.length);
+					rest = decoded.substr(prefix.length);
 					break;
 				}
 			}

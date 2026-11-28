@@ -42,15 +42,22 @@ class WebLoader
 			return;
 		}
 
-		function strip(id:String):String
-			return id.substr(0, 7) == "assets/" ? id.substr(7) : id;
+		// ids come straight out of the serialised manifest and keep their url
+		// escaping, so assets%2Fsongs%2F... has to be decoded before it can be
+		// compared with the folder prefixes the callers use
+		function norm(id:String):String
+		{
+			var s = StringTools.urlDecode(id);
+			if (s.substr(0, 7) == "assets/") s = s.substr(7);
+			return s;
+		}
 
 		function wanted(id:String):Bool
 		{
 			if (id == null) return false;
-			var clean = strip(id);
+			var clean = norm(id);
 			for (p in prefixes)
-				if (clean.substr(0, strip(p).length) == strip(p)) return true;
+				if (clean.substr(0, norm(p).length) == norm(p)) return true;
 			return false;
 		}
 
