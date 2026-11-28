@@ -188,6 +188,21 @@ class WebLoader
 	@:noCompletion public static var lastOk:Int = 0;
 	@:noCompletion public static var lastFailed:Int = 0;
 	@:noCompletion public static var lastFailedId:String = "";
+	@:noCompletion public static var lastFailImage:Int = 0;
+	@:noCompletion public static var lastFailSound:Int = 0;
+	@:noCompletion public static var lastFailText:Int = 0;
+	@:noCompletion public static var lastFailOther:Int = 0;
+
+	@:noCompletion public static function countFail(kind:String):Void
+	{
+		switch (kind)
+		{
+			case AssetType.IMAGE: lastFailImage++;
+			case AssetType.MUSIC, AssetType.SOUND: lastFailSound++;
+			case AssetType.TEXT, AssetType.BINARY: lastFailText++;
+			default: lastFailOther++;
+		}
+	}
 
 	@:noCompletion private static function __defaultLibrary():AssetLibrary
 	{
@@ -246,6 +261,10 @@ class WebLoader
 		lastOk = 0;
 		lastFailed = 0;
 		lastFailedId = "";
+		lastFailImage = 0;
+		lastFailSound = 0;
+		lastFailText = 0;
+		lastFailOther = 0;
 
 		var libs = __libraries();
 
@@ -386,6 +405,7 @@ class WebLoader
 			if (fut == null)
 			{
 				lastFailed++;
+				countFail(item.type);
 				if (lastFailedId == "") lastFailedId = StringTools.urlDecode(item.id);
 				tick();
 				return;
@@ -400,6 +420,7 @@ class WebLoader
 				fut.onError(function(_)
 				{
 					lastFailed++;
+					countFail(item.type);
 					if (lastFailedId == "") lastFailedId = StringTools.urlDecode(item.id);
 					tick();
 				});
@@ -407,6 +428,7 @@ class WebLoader
 			catch (e:Dynamic)
 			{
 				lastFailed++;
+				countFail(item.type);
 				tick();
 			}
 		}

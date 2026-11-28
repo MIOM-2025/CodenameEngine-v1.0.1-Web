@@ -54,15 +54,23 @@ class FunkinCache extends AssetCache {
 	}
 
 	public function clearSecondLayer() {
+		// a browser cannot go back to the disk for a file: the lime library is the
+		// only copy left after the state switch, so it must survive the cleanup
 		for(k=>b in bitmapData2) {
 			FlxG.bitmap.removeByKey(k);
+			#if !web
 			LimeAssets.cache.image.remove(k);
+			#end
 		}
 		for(k=>f in font2) {
+			#if !web
 			LimeAssets.cache.font.remove(k);
+			#end
 		}
 		for(k=>s in sound2) {
+			#if !web
 			LimeAssets.cache.audio.remove(k);
+			#end
 		}
 
 		bitmapData2 = [];
