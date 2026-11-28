@@ -219,6 +219,17 @@ class AudioBuffer
 	{
 		if (path == null) return null;
 
+		#if (js && html5)
+		// the page keeps every asset in memory; a blob url is handed to the
+		// audio element instead of a network path
+		var __fs:Dynamic = untyped js.Browser.window.__CNE_FS_url;
+		if (__fs != null)
+		{
+			var mapped:Dynamic = __fs(path);
+			if (mapped != null) path = cast mapped;
+		}
+		#end
+
 		#if (js && html5 && lime_howlerjs)
 		var audioBuffer = new AudioBuffer();
 
@@ -278,6 +289,21 @@ class AudioBuffer
 	**/
 	public static function fromFiles(paths:Array<String> #if (js && html5 && lime_howlerjs), ?howlHtml5 = false #end):AudioBuffer
 	{
+		#if (js && html5)
+		if (paths != null)
+		{
+			var __fs:Dynamic = untyped js.Browser.window.__CNE_FS_url;
+			if (__fs != null)
+			{
+				for (i in 0...paths.length)
+				{
+					var mapped:Dynamic = __fs(paths[i]);
+					if (mapped != null) paths[i] = cast mapped;
+				}
+			}
+		}
+		#end
+
 		#if (js && html5 && lime_howlerjs)
 		var audioBuffer = new AudioBuffer();
 

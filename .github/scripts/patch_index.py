@@ -23,13 +23,65 @@ GATE = """<script>
 (function () {
   if (window.__cneGateInstalled) return;
   window.__cneGateInstalled = true;
+
+  // every asset is pulled into an in-memory disk once; the engine then loads
+  // from these blob urls (or the warmed browser cache) instead of the network
+  window.__CNE_FS_MAP = window.__CNE_FS_MAP || {};
+  window.__CNE_FS_url = function (path) {
+    if (!path) return null;
+    var k = String(path).replace(/^\.\//, '');
+    var m = window.__CNE_FS_MAP;
+    return m[k] || m[decodeURIComponent(k)] || null;
+  };
+
+  window.__CNE_FS_prepareAll = function (onProgress) {
+    var list = window.__CNE_ASSETS || [];
+    var paths = [], seen = {};
+    for (var i = 0; i < list.length; i++) {
+      var id = list[i] && list[i].id;
+      if (!id) continue;
+      var p = decodeURIComponent(id);
+      if (!seen[p]) { seen[p] = 1; paths.push(p); }
+    }
+    var total = paths.length, done = 0, idx = 0, failed = 0;
+    function next() {
+      if (idx >= total) return Promise.resolve();
+      var p = paths[idx++];
+      if (window.__CNE_FS_MAP[p]) { done++; if (onProgress) onProgress(done, total, failed); return next(); }
+      return fetch('./' + p).then(function (r) {
+        if (!r.ok) throw 0;
+        return r.blob();
+      }).then(function (b) {
+        window.__CNE_FS_MAP[p] = URL.createObjectURL(b);
+      }).catch(function () {
+        failed++;
+      }).then(function () {
+        done++;
+        if (onProgress) onProgress(done, total, failed);
+        return next();
+      });
+    }
+    var ws = [];
+    for (var w = 0; w < 6; w++) ws.push(next());
+    return Promise.all(ws).then(function () { return failed; });
+  };
+
   window.__cneStart = function () {
     if (window.__cneStarted) return;
     window.__cneStarted = true;
     var gate = document.getElementById('cne-gate');
-    if (gate && gate.parentNode) gate.parentNode.removeChild(gate);
-    if (window.__cneEmbed) window.__cneEmbed();
+    function finish() {
+      if (gate && gate.parentNode) gate.parentNode.removeChild(gate);
+      if (window.__cneEmbed) window.__cneEmbed();
+    }
+    if (!gate || !window.__CNE_FS_prepareAll) { finish(); return; }
+    var label = gate.querySelector('div');
+    if (label) label.textContent = '正在载入资源 0 / 0';
+    window.__CNE_FS_prepareAll(function (done, total, failed) {
+      if (label) label.textContent = '正在载入资源 ' + done + ' / ' + total + (failed ? '  失败 ' + failed : '');
+    }).then(finish, finish);
   };
+
   document.addEventListener('pointerdown', window.__cneStart, true);
   document.addEventListener('keydown', window.__cneStart, true);
 })();
