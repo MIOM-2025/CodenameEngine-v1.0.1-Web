@@ -105,20 +105,26 @@ class WebLoadingState extends FlxState
 			var arr:Array<Dynamic> = cast list;
 			var soundId:String = null;
 			var imageId:String = null;
+			var iconId:String = null;
 			for (e in arr)
 			{
 				var id:String = Reflect.field(e, "id");
 				var kind:String = Reflect.field(e, "t");
 				if (id == null || id.indexOf("assets%2F") != 0) continue;
-				if (kind == "SOUND" && soundId == null) soundId = StringTools.urlDecode(id);
-				if (kind == "IMAGE" && imageId == null) imageId = StringTools.urlDecode(id);
-				if (soundId != null && imageId != null) break;
+				var plain = StringTools.urlDecode(id);
+				if (kind == "SOUND" && soundId == null) soundId = plain;
+				if (kind == "IMAGE")
+				{
+					if (imageId == null) imageId = plain;
+					if (iconId == null && plain.indexOf("assets/images/icons/") == 0) iconId = plain;
+				}
 			}
+			var checkId = iconId != null ? iconId : imageId;
 			var out = "";
 			if (soundId != null)
 				out += "snd=" + (openfl.utils.Assets.getSound(soundId) != null) + " ";
-			if (imageId != null)
-				out += "img=" + (openfl.utils.Assets.getBitmapData(imageId) != null);
+			if (checkId != null)
+				out += "img=" + (openfl.utils.Assets.getBitmapData(checkId) != null);
 			return out;
 		}
 		catch (e:Dynamic) return "check failed"; 
@@ -143,8 +149,10 @@ class WebLoadingState extends FlxState
 				settled = true;
 				label.text = "matched " + found + "   loaded " + loaded;
 				var check = __checkAssets();
-				if (diag != null) diag.text = cneDiag + "   " + check;
-				haxe.Timer.delay(function() FlxG.switchState(next()), 2500);
+				if (diag != null)
+					diag.text = cneDiag + "   " + check + "\nok=" + WebLoader.lastOk + " fail=" + WebLoader.lastFailed
+						+ " first=" + WebLoader.lastFailedId;
+				haxe.Timer.delay(function() FlxG.switchState(next()), 6000);
 			});
 		}
 

@@ -181,6 +181,14 @@ class WebLoader
 		catch (e:Dynamic) {}
 	}
 
+	/**
+		Counters for the loading screen: how many entries actually finished, how many
+		failed, and the first id that failed. They are read by WebLoadingState.
+	**/
+	@:noCompletion public static var lastOk:Int = 0;
+	@:noCompletion public static var lastFailed:Int = 0;
+	@:noCompletion public static var lastFailedId:String = "";
+
 	@:noCompletion private static function __defaultLibrary():AssetLibrary
 	{
 		var def:AssetLibrary = null;
@@ -235,6 +243,10 @@ class WebLoader
 	}
 	public static function preload(prefixes:Array<String>, onProgress:Int->Int->Void, done:Void->Void):Void
 	{
+		lastOk = 0;
+		lastFailed = 0;
+		lastFailedId = "";
+
 		var libs = __libraries();
 
 		if (libs.length == 0)
@@ -369,19 +381,34 @@ class WebLoader
 			}
 		}
 
-		function track(fut:Dynamic):Void
+		function track(fut:Dynamic, item:{id:String, type:String}):Void
 		{
 			if (fut == null)
 			{
+				lastFailed++;
+				if (lastFailedId == "") lastFailedId = StringTools.urlDecode(item.id);
 				tick();
 				return;
 			}
 			try
 			{
-				fut.onComplete(function(_) tick());
-				fut.onError(function(_) tick());
+				fut.onComplete(function(_)
+				{
+					lastOk++;
+					tick();
+				});
+				fut.onError(function(_)
+				{
+					lastFailed++;
+					if (lastFailedId == "") lastFailedId = StringTools.urlDecode(item.id);
+					tick();
+				});
 			}
-			catch (e:Dynamic) tick();
+			catch (e:Dynamic)
+			{
+				lastFailed++;
+				tick();
+			}
 		}
 
 		onProgress(0, total);
@@ -397,11 +424,11 @@ class WebLoader
 
 			switch (item.type)
 			{
-				case AssetType.IMAGE: track(owner.loadImage(item.id));
-				case AssetType.FONT: track(owner.loadFont(item.id));
-				case AssetType.TEXT: track(owner.loadText(item.id));
-				case AssetType.BINARY: track(owner.loadBytes(item.id));
-				default: track(owner.loadAudioBuffer(item.id));
+				case AssetType.IMAGE: track(owner.loadImage(item.id), item);
+				case AssetType.FONT: track(owner.loadFont(item.id), item);
+				case AssetType.TEXT: track(owner.loadText(item.id), item);
+				case AssetType.BINARY: track(owner.loadBytes(item.id), item);
+				default: track(owner.loadAudioBuffer(item.id), item);
 			}
 		}
 	}
