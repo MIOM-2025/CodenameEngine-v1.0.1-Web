@@ -25,6 +25,7 @@ class WebLoadingState extends FlxState
 	var found:Int = -1;
 	var loaded:Int = 0;
 	var started:Bool = false;
+	var settled:Bool = false;
 
 	public function new(prefixes:Array<String>, next:Void->FlxState)
 	{
@@ -108,16 +109,16 @@ class WebLoadingState extends FlxState
 				total = t <= 0 ? 1 : t;
 				found = t;
 			}, function() {
-				// a browser cannot wait inside a state, so a run that found nothing
-				// is held for a moment to make that visible instead of flickering past
-				if (found <= 0)
-				{
-					label.text = "nothing to load for: " + prefixes.join(", ");
-					haxe.Timer.delay(function() FlxG.switchState(next()), 1500);
-				}
-				else FlxG.switchState(next());
+				// the screen is held for a moment either way: a run that matched nothing
+				// used to flicker past before the counts could be read
+				settled = true;
+				label.text = "matched " + found + "   loaded " + loaded;
+				if (diag != null) diag.text = cneDiag;
+				haxe.Timer.delay(function() FlxG.switchState(next()), 2500);
 			});
 		}
+
+		if (settled) return;
 
 		var p = loaded / total;
 		if (p > 1) p = 1;
