@@ -1121,11 +1121,19 @@ class PlayState extends MusicBeatState
 		curSong = songData.meta.name.toLowerCase();
 		curSongID = curSong.replace(" ", "-");
 
-		FlxG.sound.setMusic(inst = FlxG.sound.load(Assets.getMusic(Paths.inst(SONG.meta.name, difficulty, SONG.meta.instSuffix))));
+		// a missing buffer must not reach FlxSound.setMusic, which would dereference
+		// the null music object; fall back to loading the path through the element
+		var instPath = Paths.inst(SONG.meta.name, difficulty, SONG.meta.instSuffix);
+		var instSound = Assets.getMusic(instPath);
+		inst = FlxG.sound.load(instSound != null ? instSound : instPath);
+		FlxG.sound.setMusic(inst);
 
 		var vocalsPath = Paths.voices(SONG.meta.name, difficulty, SONG.meta.vocalsSuffix);
-		if (SONG.meta.needsVoices && Assets.exists(vocalsPath))
-			vocals = FlxG.sound.load(Options.streamedVocals ? Assets.getMusic(vocalsPath) : vocalsPath);
+		if (SONG.meta.needsVoices && vocalsPath != null && Assets.exists(vocalsPath))
+		{
+			var vocalsSound = Options.streamedVocals ? Assets.getMusic(vocalsPath) : null;
+			vocals = FlxG.sound.load(vocalsSound != null ? vocalsSound : vocalsPath);
+		}
 		else
 			vocals = new FlxSound();
 

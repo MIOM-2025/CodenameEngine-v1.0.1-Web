@@ -144,6 +144,43 @@ class WebLoader
 		catch (e:Dynamic) {}
 	}
 
+	/**
+		The engine looks assets up in openfl's cache before the library table, so the
+		loaded sound and bitmap are also stored there under every path the game asks
+		for. Without this a cached buffer is still invisible to Assets.getSound.
+	**/
+	@:noCompletion private static function __exposeOpenFl(src:AssetLibrary, id:String, kind:String, keys:Array<String>):Void
+	{
+		try
+		{
+			switch (kind)
+			{
+				case AssetType.MUSIC, AssetType.SOUND:
+					@:privateAccess
+					for (_once in 0...1)
+					{
+						var buffer = src.cachedAudioBuffers.get(id);
+						if (buffer == null) return;
+						var sound = openfl.media.Sound.fromAudioBuffer(buffer);
+						if (sound == null) return;
+						for (k in keys) openfl.utils.Assets.cache.setSound(k, sound);
+					}
+				case AssetType.IMAGE:
+					@:privateAccess
+					for (_once in 0...1)
+					{
+						var image = src.cachedImages.get(id);
+						if (image == null) return;
+						var bitmap = openfl.display.BitmapData.fromImage(image);
+						if (bitmap == null) return;
+						for (k in keys) openfl.utils.Assets.cache.setBitmapData(k, bitmap);
+					}
+				default:
+			}
+		}
+		catch (e:Dynamic) {}
+	}
+
 	@:noCompletion private static function __defaultLibrary():AssetLibrary
 	{
 		var def:AssetLibrary = null;
@@ -289,15 +326,6 @@ class WebLoader
 			return libs[0];
 		}
 
-		// songs and menu music are streamed through an audio element; decoding them
-		// into an AudioBuffer would keep the whole track of PCM in memory
-		function streamed(id:String):Bool
-		{
-			var plain = StringTools.urlDecode(id);
-			if (plain.substr(0, 7) == "assets/") plain = plain.substr(7);
-			return plain.substr(0, 6) == "songs/" || plain.substr(0, 6) == "music/";
-		}
-
 		var items = fromExport();
 		if (items.length == 0) items = collectAll();
 
@@ -328,6 +356,7 @@ class WebLoader
 					if (owner == null) continue;
 					var keys = __keys(item.id, owner.getPath(item.id));
 					for (k in keys) __copy(owner, owner, item.id, k, item.type);
+					__exposeOpenFl(owner, item.id, item.type, keys);
 					for (t in targets)
 						if (t != owner)
 						{
@@ -359,12 +388,6 @@ class WebLoader
 
 		for (item in ids)
 		{
-			if ((item.type == AssetType.MUSIC || item.type == AssetType.SOUND) && streamed(item.id))
-			{
-				tick();
-				continue;
-			}
-
 			var owner = ownerOf(item.id);
 			if (owner == null)
 			{

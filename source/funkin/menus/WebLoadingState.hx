@@ -41,16 +41,15 @@ class WebLoadingState extends FlxState
 		var bg = new FlxSprite().makeGraphic(FlxG.width, FlxG.height, 0xFF101010);
 		add(bg);
 
-		var track = new FlxSprite().makeGraphic(1, 1, 0xFF2A2A2A);
-		track.setGraphicSize(Std.int(FlxG.width * 0.8), 14);
-		track.updateHitbox();
+		// the bar is drawn at its final size and scaled from 0 to 1; scaling a
+		// one pixel sprite would only ever show one pixel of it
+		var trackWidth = Std.int(FlxG.width * 0.8);
+		var track = new FlxSprite().makeGraphic(trackWidth, 14, 0xFF2A2A2A);
 		track.x = (FlxG.width - track.width) * 0.5;
 		track.y = FlxG.height * 0.5;
 		add(track);
 
-		bar = new FlxSprite().makeGraphic(1, 1, 0xFF3CE03C);
-		bar.setGraphicSize(Std.int(track.width), 14);
-		bar.updateHitbox();
+		bar = new FlxSprite().makeGraphic(trackWidth, 14, 0xFF3CE03C);
 		bar.x = track.x;
 		bar.y = track.y;
 		bar.origin.set(0, 0);
@@ -78,21 +77,51 @@ class WebLoadingState extends FlxState
 	{
 		try
 		{
-			var lib = lime.utils.Assets.getLibrary("assets");
-			if (lib == null)
-			{
-				var names:Array<String> = [];
-				@:privateAccess
-				for (k in lime.utils.Assets.libraries.keys()) names.push(k);
-				return "lib=null names=[" + names.join(",") + "]";
-			}
+			var lib = Paths.assetsTree;
+			if (lib == null) return "tree=null";
 			var n = 0;
 			@:privateAccess
 			for (k in lib.types.keys()) n++;
-			return "lib ok types=" + n + " images=" + lib.list("IMAGE").length + " sounds=" + lib.list("SOUND").length
-				+ " music=" + lib.list("MUSIC").length + " text=" + lib.list("TEXT").length;
+			var inner = 0;
+			for (l in lib.libraries)
+			{
+				@:privateAccess
+				for (k in l.types.keys()) inner++;
+			}
+			return "tree=" + n + " inner=" + inner;
 		}
 		catch (e:Dynamic) return "inspect failed: " + Std.string(e);
+	}
+
+	/**
+		Reads one sound and one image back through the same API the game uses, so the
+		loading screen says whether the freshly cached assets are actually reachable.
+	**/
+	@:noCompletion private function __checkAssets():String
+	{
+		try
+		{
+			var list:Dynamic = Reflect.field(js.Browser.window, "__CNE_ASSETS");
+			var arr:Array<Dynamic> = cast list;
+			var soundId:String = null;
+			var imageId:String = null;
+			for (e in arr)
+			{
+				var id:String = Reflect.field(e, "id");
+				var kind:String = Reflect.field(e, "t");
+				if (id == null || id.indexOf("assets%2F") != 0) continue;
+				if (kind == "SOUND" && soundId == null) soundId = StringTools.urlDecode(id);
+				if (kind == "IMAGE" && imageId == null) imageId = StringTools.urlDecode(id);
+				if (soundId != null && imageId != null) break;
+			}
+			var out = "";
+			if (soundId != null)
+				out += "snd=" + (openfl.utils.Assets.getSound(soundId) != null) + " ";
+			if (imageId != null)
+				out += "img=" + (openfl.utils.Assets.getBitmapData(imageId) != null);
+			return out;
+		}
+		catch (e:Dynamic) return "check failed"; 
 	}
 
 	override function update(elapsed:Float)
@@ -113,7 +142,8 @@ class WebLoadingState extends FlxState
 				// used to flicker past before the counts could be read
 				settled = true;
 				label.text = "matched " + found + "   loaded " + loaded;
-				if (diag != null) diag.text = cneDiag;
+				var check = __checkAssets();
+				if (diag != null) diag.text = cneDiag + "   " + check;
 				haxe.Timer.delay(function() FlxG.switchState(next()), 2500);
 			});
 		}

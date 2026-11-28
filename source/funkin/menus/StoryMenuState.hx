@@ -285,8 +285,15 @@ class StoryMenuState extends MusicBeatState {
 			characterSprites.forEachAlive(function(spr) spr.playAnim("confirm", true, LOCK));
 
 		#if web
+		// only the songs of the selected week are fetched; pulling every song here
+		// used to create an audio element for each track in the game
+		var pre:Array<String> = ["images/characters/", "images/stages/", "images/game/"];
+		if (event.week != null)
+			for (song in event.week.songs)
+				pre.push("songs/" + song.name + "/");
+
 		FlxG.switchState(new funkin.menus.WebLoadingState(
-			["images/characters/", "images/stages/", "images/game/", "songs/"],
+			pre,
 			function() {
 				PlayState.loadWeek(event.week, event.difficulty);
 				return new PlayState();
