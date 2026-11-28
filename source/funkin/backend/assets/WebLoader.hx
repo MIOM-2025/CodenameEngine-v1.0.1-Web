@@ -101,10 +101,34 @@ class WebLoader
 			return false;
 		}
 
-		var items:Array<{id:String, type:String}> = [];
-		for (type in [AssetType.IMAGE, AssetType.FONT, AssetType.TEXT, AssetType.BINARY, AssetType.MUSIC, AssetType.SOUND])
-			for (id in lib.list(type))
-				if (wanted(id)) items.push({id: id, type: type});
+		function collect(target:AssetLibrary):Array<{id:String, type:String}>
+		{
+			var out:Array<{id:String, type:String}> = [];
+			for (type in [AssetType.IMAGE, AssetType.FONT, AssetType.TEXT, AssetType.BINARY, AssetType.MUSIC, AssetType.SOUND])
+				for (id in target.list(type))
+					if (wanted(id)) out.push({id: id, type: type});
+			return out;
+		}
+
+		var items = collect(lib);
+		if (items.length == 0)
+		{
+			// the named library can come back without entries on a build that inlined
+			// its table, so every loaded library is tried before giving up
+			var seen:Map<String, Bool> = [];
+			@:privateAccess
+			for (name in lime.utils.Assets.libraries.keys())
+			{
+				var other = lime.utils.Assets.getLibrary(name);
+				if (other == null || other == lib) continue;
+				for (item in collect(other))
+					if (!seen.exists(item.id))
+					{
+						seen.set(item.id, true);
+						items.push(item);
+					}
+			}
+		}
 
 		var ids = items;
 
