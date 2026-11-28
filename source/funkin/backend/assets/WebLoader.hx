@@ -101,12 +101,18 @@ class WebLoader
 			return false;
 		}
 
+		// the table itself is walked rather than list(), because list() asks the same
+		// table for each type in turn and adds a filter that has to agree with it
 		function collect(target:AssetLibrary):Array<{id:String, type:String}>
 		{
 			var out:Array<{id:String, type:String}> = [];
-			for (type in [AssetType.IMAGE, AssetType.FONT, AssetType.TEXT, AssetType.BINARY, AssetType.MUSIC, AssetType.SOUND])
-				for (id in target.list(type))
-					if (wanted(id)) out.push({id: id, type: type});
+			@:privateAccess
+			for (id in target.types.keys())
+			{
+				var type:String = target.types.get(id);
+				if (type == null || !wanted(id)) continue;
+				out.push({id: id, type: type});
+			}
 			return out;
 		}
 
