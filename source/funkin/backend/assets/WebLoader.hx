@@ -35,7 +35,7 @@ class WebLoader
 		try
 		{
 			var libs = __libraries();
-			var def = __defaultLibrary();
+			var targets = __aliasTargets();
 			for (lib in libs)
 			{
 				@:privateAccess
@@ -43,15 +43,11 @@ class WebLoader
 				{
 					var kind:String = lib.types.get(id);
 					if (kind == null) continue;
-					var keys:Array<String> = [id];
-					var url = lib.getPath(id);
-					if (url != null && url != id) keys.push(url);
-					var plain = StringTools.urlDecode(id);
-					if (plain != id) keys.push(plain);
-					if (plain.substr(0, 7) == "assets/") keys.push(plain.substr(7));
+					var keys = __keys(id, lib.getPath(id));
 					for (k in keys) __copy(lib, lib, id, k, kind);
-					if (def != null && def != lib)
-						for (k in keys) __copy(lib, def, id, k, kind);
+					for (t in targets)
+						if (t != lib)
+							for (k in keys) __copy(lib, t, id, k, kind);
 				}
 			}
 		}
@@ -73,20 +69,18 @@ class WebLoader
 			out.push(l);
 		}
 
-		var def = __defaultLibrary();
-		if (def != null)
+		// openfl registers a proxy under "default" but the real manifest libraries
+		// live in the engine's tree, and that tree is what a lookup walks through
+		try
 		{
-			add(def);
-			try
+			var tree = Paths.assetsTree;
+			if (tree != null)
 			{
-				if (Std.isOfType(def, AssetsLibraryList))
-				{
-					var list:AssetsLibraryList = cast def;
-					for (l in list.libraries) add(l);
-				}
+				for (l in tree.libraries) add(l);
+				add(tree);
 			}
-			catch (e:Dynamic) {}
 		}
+		catch (e:Dynamic) {}
 
 		try
 		{
@@ -96,6 +90,40 @@ class WebLoader
 		catch (e:Dynamic) {}
 
 		return out;
+	}
+
+	/**
+		The lookup chain ends in the engine's tree, so every cached buffer is also
+		registered there under the plain path the game asks for.
+	**/
+	@:noCompletion private static function __aliasTargets():Array<AssetLibrary>
+	{
+		var out:Array<AssetLibrary> = [];
+		function add(l:AssetLibrary):Void
+		{
+			if (l == null) return;
+			for (e in out) if (e == l) return;
+			out.push(l);
+		}
+
+		add(__defaultLibrary());
+		try
+		{
+			add(Paths.assetsTree);
+		}
+		catch (e:Dynamic) {}
+
+		return out;
+	}
+
+	@:noCompletion private static function __keys(id:String, url:String):Array<String>
+	{
+		var keys:Array<String> = [id];
+		if (url != null && url != id) keys.push(url);
+		var plain = StringTools.urlDecode(id);
+		if (plain != id) keys.push(plain);
+		if (plain.substr(0, 7) == "assets/") keys.push(plain.substr(7));
+		return keys;
 	}
 
 	@:noCompletion private static function __defaultLibrary():AssetLibrary
@@ -119,28 +147,33 @@ class WebLoader
 		return def;
 	}
 
-	@:privateAccess
 	@:noCompletion private static function __copy(src:AssetLibrary, dst:AssetLibrary, from:String, to:String, kind:String):Void
 	{
 		try
 		{
-			switch (kind)
+			// metadata applies to the statement it decorates, so the private caches
+			// are reached from inside a loop that runs once
+			@:privateAccess
+			for (_once in 0...1)
 			{
-				case AssetType.IMAGE:
-					var v = src.cachedImages.get(from);
-					if (v != null) dst.cachedImages.set(to, v);
-				case AssetType.FONT:
-					var v = src.cachedFonts.get(from);
-					if (v != null) dst.cachedFonts.set(to, v);
-				case AssetType.TEXT:
-					var v = src.cachedText.get(from);
-					if (v != null) dst.cachedText.set(to, v);
-				case AssetType.BINARY:
-					var v = src.cachedBytes.get(from);
-					if (v != null) dst.cachedBytes.set(to, v);
-				default:
-					var v = src.cachedAudioBuffers.get(from);
-					if (v != null) dst.cachedAudioBuffers.set(to, v);
+				switch (kind)
+				{
+					case AssetType.IMAGE:
+						var v = src.cachedImages.get(from);
+						if (v != null) dst.cachedImages.set(to, v);
+					case AssetType.FONT:
+						var v = src.cachedFonts.get(from);
+						if (v != null) dst.cachedFonts.set(to, v);
+					case AssetType.TEXT:
+						var v = src.cachedText.get(from);
+						if (v != null) dst.cachedText.set(to, v);
+					case AssetType.BINARY:
+						var v = src.cachedBytes.get(from);
+						if (v != null) dst.cachedBytes.set(to, v);
+					default:
+						var v = src.cachedAudioBuffers.get(from);
+						if (v != null) dst.cachedAudioBuffers.set(to, v);
+				}
 			}
 		}
 		catch (e:Dynamic) {}
@@ -148,7 +181,6 @@ class WebLoader
 	public static function preload(prefixes:Array<String>, onProgress:Int->Int->Void, done:Void->Void):Void
 	{
 		var libs = __libraries();
-		var def = __defaultLibrary();
 
 		if (libs.length == 0)
 		{
@@ -236,16 +268,16 @@ class WebLoader
 		{
 			for (l in libs)
 				if (l.getPath(id) != null) return l;
-			return def != null ? def : libs[0];
+			return libs[0];
 		}
 
-		// the song tracks are streamed through an audio element; decoding them into
-		// an AudioBuffer would keep a whole song of PCM in memory
+		// songs and menu music are streamed through an audio element; decoding them
+		// into an AudioBuffer would keep the whole track of PCM in memory
 		function streamed(id:String):Bool
 		{
 			var plain = StringTools.urlDecode(id);
 			if (plain.substr(0, 7) == "assets/") plain = plain.substr(7);
-			return plain.substr(0, 6) == "songs/";
+			return plain.substr(0, 6) == "songs/" || plain.substr(0, 6) == "music/";
 		}
 
 		var items = fromExport();
@@ -271,17 +303,16 @@ class WebLoader
 			if (loaded >= total && !finished)
 			{
 				finished = true;
+				var targets = __aliasTargets();
 				for (item in ids)
 				{
 					var owner = ownerOf(item.id);
 					if (owner == null) continue;
-					var plain = StringTools.urlDecode(item.id);
-					var keys:Array<String> = [item.id];
-					if (plain != item.id) keys.push(plain);
-					if (plain.substr(0, 7) == "assets/") keys.push(plain.substr(7));
+					var keys = __keys(item.id, owner.getPath(item.id));
 					for (k in keys) __copy(owner, owner, item.id, k, item.type);
-					if (def != null && def != owner)
-						for (k in keys) __copy(owner, def, item.id, k, item.type);
+					for (t in targets)
+						if (t != owner)
+							for (k in keys) __copy(owner, t, item.id, k, item.type);
 				}
 				aliasAll();
 				done();
