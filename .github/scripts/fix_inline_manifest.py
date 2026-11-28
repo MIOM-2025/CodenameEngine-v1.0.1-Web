@@ -48,9 +48,9 @@ DEFERRED_PREFIXES = (
 
 
 def should_defer(asset_id, asset_type):
-    if not asset_id:
-        return asset_type in ('MUSIC', 'SOUND')
-    return unquote(asset_id).startswith(DEFERRED_PREFIXES)
+    # the page holds every asset in memory now, so lime's own manifest preload is
+    # left enabled; the engine starts with all of it already cached
+    return False
 
 
 def trim(serialized):
