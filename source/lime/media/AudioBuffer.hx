@@ -128,7 +128,7 @@ class AudioBuffer
 		}
 
 		var audioBuffer = new AudioBuffer();
-		audioBuffer.src = new Howl({src: [base64String], preload: true});
+		audioBuffer.src = new Howl({src: [base64String], html5: true, preload: true});
 		return audioBuffer;
 		#elseif (lime_cffi && !macro)
 		#if !cs
@@ -174,7 +174,7 @@ class AudioBuffer
 
 		#if (js && html5 && lime_howlerjs)
 		var audioBuffer = new AudioBuffer();
-		audioBuffer.src = new Howl({src: ["data:" + __getCodec(bytes) + ";base64," + Base64.encode(bytes)], preload: true});
+		audioBuffer.src = new Howl({src: ["data:" + __getCodec(bytes) + ";base64," + Base64.encode(bytes)], html5: true, preload: true});
 
 		return audioBuffer;
 		#elseif (lime_cffi && !macro)
@@ -228,6 +228,24 @@ class AudioBuffer
 	}
 	#end
 
+
+	#if (js && html5)
+	/**
+		Howler loads nothing until play() unless preload is set, and the engine reads
+		data through lime right after creating a buffer, so every site preloads.
+
+		Music and songs stream through an audio element instead of being decoded:
+		the shipped tracks decode to about a gigabyte of pcm, which is what runs the
+		page out of memory on a phone. Effects stay decoded so they can overlap.
+	**/
+	@:noCompletion public static function __cneIsStreamed(path:String):Bool
+	{
+		if (path == null) return false;
+		var p:String = path.toLowerCase();
+		return p.indexOf("music/") >= 0 || p.indexOf("songs/") >= 0;
+	}
+	#end
+
 	public static function fromFile(path:String #if (js && html5 && lime_howlerjs), ?howlHtml5 = false #end):AudioBuffer
 	{
 		if (path == null) return null;
@@ -238,7 +256,7 @@ class AudioBuffer
 		#if force_html5_audio
 		audioBuffer.__srcHowl = new Howl({src: [path], html5: true, preload: true});
 		#else
-		audioBuffer.__srcHowl = new Howl({src: [path], html5: __cneIsStreamed(path), preload: true});
+		audioBuffer.__srcHowl = new Howl({src: [path], html5: true, preload: true});
 		#end
 
 		return audioBuffer;
@@ -297,7 +315,7 @@ class AudioBuffer
 		#if force_html5_audio
 		audioBuffer.__srcHowl = new Howl({src: paths, html5: true, preload: true});
 		#else
-		audioBuffer.__srcHowl = new Howl({src: paths, html5: __cneIsStreamed(paths[0]), preload: true});
+		audioBuffer.__srcHowl = new Howl({src: paths, html5: true, preload: true});
 		#end
 
 		return audioBuffer;
