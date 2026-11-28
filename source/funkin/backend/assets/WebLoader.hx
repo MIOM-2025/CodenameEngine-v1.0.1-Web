@@ -375,32 +375,39 @@ class WebLoader
 		var loaded:Int = 0;
 		var finished:Bool = false;
 
+		function finishAll():Void
+		{
+			if (finished) return;
+			finished = true;
+			var targets = __aliasTargets();
+			for (item in ids)
+			{
+				var owner = ownerOf(item.id);
+				if (owner == null) continue;
+				var keys = __keys(item.id, owner.getPath(item.id));
+				for (k in keys) __copy(owner, owner, item.id, k, item.type);
+				__exposeOpenFl(owner, item.id, item.type, keys);
+				for (t in targets)
+					if (t != owner)
+					{
+						for (k in keys) __copy(owner, t, item.id, k, item.type);
+						__typeAlias(t, keys, item.type);
+					}
+			}
+			aliasAll();
+			done();
+		}
+
 		function tick():Void
 		{
 			loaded++;
 			onProgress(loaded, total);
-			if (loaded >= total && !finished)
-			{
-				finished = true;
-				var targets = __aliasTargets();
-				for (item in ids)
-				{
-					var owner = ownerOf(item.id);
-					if (owner == null) continue;
-					var keys = __keys(item.id, owner.getPath(item.id));
-					for (k in keys) __copy(owner, owner, item.id, k, item.type);
-					__exposeOpenFl(owner, item.id, item.type, keys);
-					for (t in targets)
-						if (t != owner)
-						{
-							for (k in keys) __copy(owner, t, item.id, k, item.type);
-							__typeAlias(t, keys, item.type);
-						}
-				}
-				aliasAll();
-				done();
-			}
+			if (loaded >= total) finishAll();
 		}
+
+		// a stalled audio element must not keep the loader open, otherwise no asset
+		// is registered and every lookup in the next state comes back empty
+		haxe.Timer.delay(finishAll, 8000);
 
 		function track(fut:Dynamic, item:{id:String, type:String}):Void
 		{
