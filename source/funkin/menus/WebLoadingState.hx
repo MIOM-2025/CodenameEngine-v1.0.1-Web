@@ -19,6 +19,8 @@ class WebLoadingState extends FlxState
 	var next:Void->FlxState;
 	var bar:FlxSprite;
 	var label:FlxText;
+	var diag:FlxText;
+	public static var cneDiag:String = "";
 	var total:Int = 1;
 	var found:Int = -1;
 	var loaded:Int = 0;
@@ -61,6 +63,35 @@ class WebLoadingState extends FlxState
 		else
 			label.setFormat(null, 20, 0xFFFFFFFF, "center");
 		add(label);
+
+		diag = new FlxText(0, track.y + 30, Std.int(FlxG.width), "");
+		diag.setFormat(null, 14, 0xFFFFC040, "center");
+		add(diag);
+	}
+
+	/**
+		Reports what the asset library actually holds, so an empty run points at the
+		library rather than at the folder matching.
+	**/
+	@:noCompletion private function __inspect():String
+	{
+		try
+		{
+			var lib = lime.utils.Assets.getLibrary("assets");
+			if (lib == null)
+			{
+				var names:Array<String> = [];
+				@:privateAccess
+				for (k in lime.utils.Assets.libraries.keys()) names.push(k);
+				return "lib=null names=[" + names.join(",") + "]";
+			}
+			var n = 0;
+			@:privateAccess
+			for (k in lib.types.keys()) n++;
+			return "lib ok types=" + n + " images=" + lib.list("IMAGE").length + " sounds=" + lib.list("SOUND").length
+				+ " music=" + lib.list("MUSIC").length + " text=" + lib.list("TEXT").length;
+		}
+		catch (e:Dynamic) return "inspect failed: " + Std.string(e);
 	}
 
 	override function update(elapsed:Float)
@@ -70,6 +101,8 @@ class WebLoadingState extends FlxState
 		if (!started)
 		{
 			started = true;
+			cneDiag = __inspect();
+			if (diag != null) diag.text = cneDiag;
 			WebLoader.preload(prefixes, function(l:Int, t:Int) {
 				loaded = l;
 				total = t <= 0 ? 1 : t;
