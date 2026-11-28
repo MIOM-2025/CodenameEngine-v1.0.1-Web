@@ -214,38 +214,6 @@ class AudioBuffer
 		@return An `AudioBuffer` instance with the audio data loaded from the file.
 	**/
 
-	#if (js && html5)
-	/**
-		Music and songs are streamed through an audio element. Decoding the shipped
-		tracks into pcm costs about a gigabyte, which is what makes the page run out
-		of memory on a phone; effects stay decoded so overlapping effects work.
-	**/
-	@:noCompletion public static function __cneIsStreamed(path:String):Bool
-	{
-		if (path == null) return false;
-		var p:String = path.toLowerCase();
-		return p.indexOf("music/") >= 0 || p.indexOf("songs/") >= 0;
-	}
-	#end
-
-
-	#if (js && html5)
-	/**
-		Howler loads nothing until play() unless preload is set, and the engine reads
-		data through lime right after creating a buffer, so every site preloads.
-
-		Music and songs stream through an audio element instead of being decoded:
-		the shipped tracks decode to about a gigabyte of pcm, which is what runs the
-		page out of memory on a phone. Effects stay decoded so they can overlap.
-	**/
-	@:noCompletion public static function __cneIsStreamed(path:String):Bool
-	{
-		if (path == null) return false;
-		var p:String = path.toLowerCase();
-		return p.indexOf("music/") >= 0 || p.indexOf("songs/") >= 0;
-	}
-	#end
-
 	public static function fromFile(path:String #if (js && html5 && lime_howlerjs), ?howlHtml5 = false #end):AudioBuffer
 	{
 		if (path == null) return null;
