@@ -15,6 +15,46 @@ import lime.utils.AssetType;
 @:dox(hide)
 class WebLoader
 {
+
+	/**
+		The engine asks for assets by their plain path while the table keys them by
+		the escaped id from the serialised manifest, so a lookup for
+		assets/songs/x/song/Inst.ogg misses the entry stored as
+		assets%2Fsongs%2Fx%2Fsong%2FInst.ogg. Every loaded asset is registered under
+		the decoded path as well, which is what makes the audio, image and text
+		lookups the game performs actually hit.
+	**/
+	@:noCompletion private static function __aliasDecoded(lib:AssetLibrary, items:Array<{id:String, type:String}>):Void
+	{
+		@:privateAccess
+		for (item in items)
+		{
+			var plain = StringTools.urlDecode(item.id);
+			if (plain == item.id) continue;
+			try
+			{
+				switch (item.type)
+				{
+					case AssetType.IMAGE:
+						var v = lib.getImage(item.id);
+						if (v != null) lib.cachedImages.set(plain, v);
+					case AssetType.FONT:
+						var v = lib.getFont(item.id);
+						if (v != null) lib.cachedFonts.set(plain, v);
+					case AssetType.TEXT:
+						var v = lib.getText(item.id);
+						if (v != null) lib.cachedText.set(plain, v);
+					case AssetType.BINARY:
+						var v = lib.getBytes(item.id);
+						if (v != null) lib.cachedBytes.set(plain, v);
+					default:
+						var v = lib.getAudioBuffer(item.id);
+						if (v != null) lib.cachedAudioBuffers.set(plain, v);
+				}
+			}
+			catch (e:Dynamic) {}
+		}
+	}
 	public static function preload(prefixes:Array<String>, onProgress:Int->Int->Void, done:Void->Void):Void
 	{
 		var lib:AssetLibrary = null;
@@ -86,6 +126,7 @@ class WebLoader
 			if (loaded >= total && !finished)
 			{
 				finished = true;
+				__aliasDecoded(lib, ids);
 				done();
 			}
 		}
