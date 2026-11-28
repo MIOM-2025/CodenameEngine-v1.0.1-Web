@@ -126,6 +126,10 @@ jobs:
             grep -n "dispatch(Std.int" "$F" || true
           fi
 
+      - name: Patch lime image loading for the in-memory disk
+        continue-on-error: true
+        run: python3 .github/scripts/patch_lime_image.py
+
       - name: Build HTML5
         run: haxelib run lime build html5
 
