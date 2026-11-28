@@ -52,15 +52,35 @@ class AssetsLibraryList extends AssetLibrary {
 	public override inline function exists(id:String, type:String):Bool
 		return existsSpecific(id, type, BOTH);
 
+	/**
+		Looks a path up under every spelling the table might use. Callers build plain
+		paths such as songs/x/song/Inst.ogg, while the table keys them as they were
+		written into the manifest (assets/songs/x/..., sometimes url escaped), so a
+		single exact lookup finds nothing and every sound ends up null.
+	**/
 	public function getSpecificPath(id:String, source:AssetSource = BOTH) {
+		if (id == null) return null;
+
+		var variants:Array<String> = [id];
+		if (!id.startsWith("assets/")) variants.push('assets/$id');
+		var escaped = id.split("/").join("%2F");
+		if (escaped != id) {
+			variants.push(escaped);
+			if (!id.startsWith("assets/")) variants.push('assets/$escaped');
+		}
+		var decoded = StringTools.urlDecode(id);
+		if (decoded != id) variants.push(decoded);
+
 		for(k=>e in libraries) {
 			if (shouldSkipLib(e, source)) continue;
 
-			@:privateAccess
-			if (e.exists(id, e.types.get(id))) {
-				var path = e.getPath(id);
-				if (path != null)
-					return path;
+			for (v in variants) {
+				@:privateAccess
+				if (e.exists(v, e.types.get(v))) {
+					var path = e.getPath(v);
+					if (path != null)
+						return path;
+				}
 			}
 		}
 		return null;

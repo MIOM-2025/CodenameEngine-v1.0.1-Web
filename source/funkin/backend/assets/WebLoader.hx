@@ -24,6 +24,37 @@ class WebLoader
 		the decoded path as well, which is what makes the audio, image and text
 		lookups the game performs actually hit.
 	**/
+	/**
+		Registers every cached entry under the url the library reports for it. The
+		engine asks for assets by that url, while the cache is keyed by the manifest
+		id, so without this the lookup misses and the sound comes back null even
+		though the bytes are already in memory.
+	**/
+	@:noCompletion public static function aliasAll():Void
+	{
+		try
+		{
+			var lib = lime.utils.Assets.getLibrary("assets");
+			if (lib == null) return;
+			@:privateAccess
+			for (id in lib.types.keys())
+			{
+				try
+				{
+					var url = lib.getPath(id);
+					if (url == null || url == id) continue;
+					if (lib.cachedImages.exists(id)) lib.cachedImages.set(url, lib.cachedImages.get(id));
+					if (lib.cachedFonts.exists(id)) lib.cachedFonts.set(url, lib.cachedFonts.get(id));
+					if (lib.cachedText.exists(id)) lib.cachedText.set(url, lib.cachedText.get(id));
+					if (lib.cachedBytes.exists(id)) lib.cachedBytes.set(url, lib.cachedBytes.get(id));
+					if (lib.cachedAudioBuffers.exists(id)) lib.cachedAudioBuffers.set(url, lib.cachedAudioBuffers.get(id));
+				}
+				catch (e:Dynamic) {}
+			}
+		}
+		catch (e:Dynamic) {}
+	}
+
 	@:noCompletion private static function __aliasDecoded(lib:AssetLibrary, items:Array<{id:String, type:String}>):Void
 	{
 		@:privateAccess
@@ -157,6 +188,7 @@ class WebLoader
 			{
 				finished = true;
 				__aliasDecoded(lib, ids);
+				aliasAll();
 				done();
 			}
 		}

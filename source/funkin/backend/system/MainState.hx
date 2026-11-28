@@ -25,6 +25,11 @@ typedef AddonInfo = {
 class MainState extends FlxState {
 	public static var initiated:Bool = false;
 	public override function create() {
+		#if web
+		// lime may already have fetched part of the table during boot; those entries
+		// are keyed by id and have to answer to their url as well
+		funkin.backend.assets.WebLoader.aliasAll();
+		#end
 		super.create();
 		if (!initiated) {
 			Main.loadGameSettings();
