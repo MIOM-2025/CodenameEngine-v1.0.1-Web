@@ -47,7 +47,10 @@ class WebLoader
 					for (k in keys) __copy(lib, lib, id, k, kind);
 					for (t in targets)
 						if (t != lib)
+						{
 							for (k in keys) __copy(lib, t, id, k, kind);
+							__typeAlias(t, keys, kind);
+						}
 				}
 			}
 		}
@@ -124,6 +127,21 @@ class WebLoader
 		if (plain != id) keys.push(plain);
 		if (plain.substr(0, 7) == "assets/") keys.push(plain.substr(7));
 		return keys;
+	}
+
+	/**
+		The lookup asks lime's table whether the id exists before it ever reaches a
+		cache, so the plain path has to be an entry as well or exists() says no.
+	**/
+	@:noCompletion private static function __typeAlias(lib:AssetLibrary, keys:Array<String>, kind:String):Void
+	{
+		try
+		{
+			@:privateAccess
+			for (k in keys)
+				if (!lib.types.exists(k)) lib.types.set(k, kind);
+		}
+		catch (e:Dynamic) {}
 	}
 
 	@:noCompletion private static function __defaultLibrary():AssetLibrary
@@ -312,7 +330,10 @@ class WebLoader
 					for (k in keys) __copy(owner, owner, item.id, k, item.type);
 					for (t in targets)
 						if (t != owner)
+						{
 							for (k in keys) __copy(owner, t, item.id, k, item.type);
+							__typeAlias(t, keys, item.type);
+						}
 				}
 				aliasAll();
 				done();

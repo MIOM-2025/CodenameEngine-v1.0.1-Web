@@ -39,13 +39,25 @@ class AssetsLibraryList extends AssetLibrary {
 		return lib;
 	}
 	public function existsSpecific(id:String, type:String, source:AssetSource = BOTH) {
-		if (!id.startsWith("assets/") && existsSpecific('assets/$id', type, source))
-			return true;
+		if (id == null) return false;
+
+		// the table keys assets by their manifest id (assets%2F...), while callers
+		// ask with plain paths, so every spelling the table might use is tried
+		var variants:Array<String> = [id];
+		if (!id.startsWith("assets/")) variants.push('assets/$id');
+		var escaped = id.split("/").join("%2F");
+		if (escaped != id) {
+			variants.push(escaped);
+			if (!id.startsWith("assets/")) variants.push('assets/$escaped');
+		}
+		var decoded = StringTools.urlDecode(id);
+		if (decoded != id) variants.push(decoded);
+
 		for(k=>l in libraries) {
 			if (shouldSkipLib(l, source)) continue;
-			if (l.exists(id, type)) {
-				return true;
-			}
+			for (v in variants)
+				if (l.exists(v, type) || l.exists(v, null))
+					return true;
 		}
 		return false;
 	}
