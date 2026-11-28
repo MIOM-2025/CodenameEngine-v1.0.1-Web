@@ -72,6 +72,7 @@ class AudioBuffer
 	@:noCompletion private var __srcBuffer:#if lime_cffi ALBuffer #else Dynamic #end;
 	@:noCompletion private var __srcCustom:Dynamic;
 	@:noCompletion private var __srcHowl:#if lime_howlerjs Howl #else Dynamic #end;
+	@:noCompletion public static var __cneLastError:Dynamic = null;
 	@:noCompletion private var __srcSound:#if flash Sound #else Dynamic #end;
 	@:noCompletion private var __srcVorbisFile:#if lime_vorbis VorbisFile #else Dynamic #end;
 
@@ -383,6 +384,7 @@ class AudioBuffer
 
 				audioBuffer.__srcHowl.on("loaderror", function(id, msg)
 				{
+					AudioBuffer.__cneLastError = msg;
 					promise.error(msg);
 				});
 
@@ -436,9 +438,10 @@ class AudioBuffer
 				promise.complete(audioBuffer);
 			});
 
-			audioBuffer.__srcHowl.on("loaderror", function()
+			audioBuffer.__srcHowl.on("loaderror", function(id, code)
 			{
-				promise.error(null);
+				AudioBuffer.__cneLastError = code;
+				promise.error(code);
 			});
 
 			audioBuffer.__srcHowl.load();

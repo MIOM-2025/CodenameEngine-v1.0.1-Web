@@ -152,7 +152,7 @@ class WebLoadingState extends FlxState
 				if (diag != null)
 					diag.text = cneDiag + "   " + check + "\nok=" + WebLoader.lastOk + " fail=" + WebLoader.lastFailed
 						+ " fImg=" + WebLoader.lastFailImage + " fSnd=" + WebLoader.lastFailSound
-						+ " fTxt=" + WebLoader.lastFailText + " first=" + WebLoader.lastFailedId;
+						+ " fTxt=" + WebLoader.lastFailText + " err=" + WebLoader.lastFailedMsg + " first=" + WebLoader.lastFailedId;
 				haxe.Timer.delay(function() FlxG.switchState(next()), 6000);
 			});
 		}

@@ -192,6 +192,7 @@ class WebLoader
 	@:noCompletion public static var lastFailSound:Int = 0;
 	@:noCompletion public static var lastFailText:Int = 0;
 	@:noCompletion public static var lastFailOther:Int = 0;
+	@:noCompletion public static var lastFailedMsg:String = "";
 
 	@:noCompletion public static function countFail(kind:String):Void
 	{
@@ -265,6 +266,7 @@ class WebLoader
 		lastFailSound = 0;
 		lastFailText = 0;
 		lastFailOther = 0;
+		lastFailedMsg = "";
 
 		var libs = __libraries();
 
@@ -435,8 +437,16 @@ class WebLoader
 
 		onProgress(0, total);
 
+		var audioQueue:Array<{id:String, type:String}> = [];
+
 		for (item in ids)
 		{
+			if (item.type == AssetType.MUSIC || item.type == AssetType.SOUND)
+			{
+				audioQueue.push(item);
+				continue;
+			}
+
 			var owner = ownerOf(item.id);
 			if (owner == null)
 			{
@@ -450,9 +460,71 @@ class WebLoader
 				case AssetType.FONT: track(owner.loadFont(item.id), item);
 				case AssetType.TEXT: track(owner.loadText(item.id), item);
 				case AssetType.BINARY: track(owner.loadBytes(item.id), item);
-				default: track(owner.loadAudioBuffer(item.id), item);
+				default: tick();
 			}
 		}
+
+		// a browser only allows a handful of audio elements to load from one origin;
+		// firing every track at once makes most of them fail, so they go in a window
+		var audioIndex = 0;
+		var pumpAudio:Void->Void = null;
+		pumpAudio = function()
+		{
+			if (audioIndex >= audioQueue.length) return;
+			var item = audioQueue[audioIndex++];
+			var owner = ownerOf(item.id);
+			if (owner == null)
+			{
+				tick();
+				pumpAudio();
+				return;
+			}
+
+			var fut:Dynamic = null;
+			try
+			{
+				fut = owner.loadAudioBuffer(item.id);
+			}
+			catch (e:Dynamic) {}
+
+			if (fut == null)
+			{
+				lastFailed++;
+				countFail(item.type);
+				if (lastFailedId == "") lastFailedId = StringTools.urlDecode(item.id);
+				tick();
+				pumpAudio();
+				return;
+			}
+
+			try
+			{
+				fut.onComplete(function(_)
+				{
+					lastOk++;
+					tick();
+					pumpAudio();
+				});
+				fut.onError(function(msg)
+				{
+					lastFailed++;
+					countFail(item.type);
+					if (lastFailedId == "") lastFailedId = StringTools.urlDecode(item.id);
+					lastFailedMsg = Std.string(msg);
+					tick();
+					pumpAudio();
+				});
+			}
+			catch (e:Dynamic)
+			{
+				lastFailed++;
+				countFail(item.type);
+				tick();
+				pumpAudio();
+			}
+		};
+
+		for (i in 0...3) pumpAudio();
 	}
 }
 #end
