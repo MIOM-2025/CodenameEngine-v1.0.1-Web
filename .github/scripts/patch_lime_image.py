@@ -12,15 +12,23 @@ if not paths:
 
 p = paths[0]
 s = open(p, encoding='utf-8').read()
-old = "var image:JSImage = untyped js.Syntax.code('new window.Image ()');"
+old = (
+    "\t@:noCompletion private function __fromFile(path:String, onload:Image->Void = null, onerror:Void->Void = null):Bool\n"
+    "\t{\n"
+    "\t\t#if (js && html5)\n"
+    "\t\tvar image:JSImage = untyped #if haxe4 js.Syntax.code #else __js__ #end ('new window.Image ()');"
+)
 new = (
-    "var __fs:Dynamic = untyped js.Browser.window.__CNE_FS_url;\n"
+    "\t@:noCompletion private function __fromFile(path:String, onload:Image->Void = null, onerror:Void->Void = null):Bool\n"
+    "\t{\n"
+    "\t\t#if (js && html5)\n"
+    "\t\tvar __fs:Dynamic = untyped js.Browser.window.__CNE_FS_url;\n"
     "\t\tif (__fs != null)\n"
     "\t\t{\n"
     "\t\t\tvar mapped:Dynamic = __fs(path);\n"
     "\t\t\tif (mapped != null) path = cast mapped;\n"
     "\t\t}\n"
-    "\t\t" + old
+    "\t\tvar image:JSImage = untyped #if haxe4 js.Syntax.code #else __js__ #end ('new window.Image ()');"
 )
 if old in s:
     open(p, 'w', encoding='utf-8').write(s.replace(old, new, 1))
