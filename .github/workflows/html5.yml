@@ -133,6 +133,15 @@ jobs:
       - name: Build HTML5
         run: haxelib run lime build html5
 
+      - name: Compress PNG images
+        continue-on-error: true
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq pngquant || true
+          if command -v pngquant >/dev/null; then
+            find export/release/html5/bin/assets -name '*.png' -print0 | xargs -0 -r -P 4 -n 1 pngquant --quality=70-90 --force --ext .png || true
+            du -sh export/release/html5/bin/assets 2>/dev/null || true
+          fi
+
       - name: Add on-screen controls and bust the browser cache
         run: python3 .github/scripts/patch_index.py
 

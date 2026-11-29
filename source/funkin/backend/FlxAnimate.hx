@@ -71,7 +71,31 @@ class FlxAnimate extends flxanimate.FlxAnimate {
 			}
 
 			rMatrix.translate(_point.x, _point.y);
+			#if web
+			// the browser has no shader fallback: report the failure once and draw the
+			// limb without the shader instead of leaving the whole screen black
+			if (shaderEnabled && shader != null)
+			{
+				try
+				{
+					camera.drawPixels(limb, null, rMatrix, colorTransform, blendMode, antialiasing, shader);
+				}
+				catch (e:Dynamic)
+				{
+					if (!funkin.backend.system.Main.__shaderErrorReported)
+					{
+						funkin.backend.system.Main.__shaderErrorReported = true;
+						FlxG.log.error("[web] shader failed, drawing without it: " + Std.string(e));
+						trace("[web] shader failed: " + Std.string(e));
+					}
+					camera.drawPixels(limb, null, rMatrix, colorTransform, blendMode, antialiasing, null);
+				}
+			}
+			else
+				camera.drawPixels(limb, null, rMatrix, colorTransform, blendMode, antialiasing, null);
+			#else
 			camera.drawPixels(limb, null, rMatrix, colorTransform, blendMode, antialiasing, shaderEnabled ? shader : null);
+			#end
 			#if FLX_DEBUG
 			FlxBasic.visibleCount++;
 			#end
