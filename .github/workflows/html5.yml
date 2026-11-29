@@ -142,13 +142,6 @@ jobs:
             du -sh export/release/html5/bin/assets 2>/dev/null || true
           fi
 
-      - name: Pack assets into one zip and ship the unzip library
-        run: |
-          cp .github/scripts/fflate.js export/release/html5/bin/fflate.js
-          cd export/release/html5/bin
-          zip -r -q -9 assets.zip assets
-          ls -lh assets.zip
-
       - name: Add on-screen controls and bust the browser cache
         run: python3 .github/scripts/patch_index.py
 

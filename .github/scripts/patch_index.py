@@ -35,93 +35,55 @@ GATE = """<script>
   };
 
   window.__CNE_FS_prepareAll = function (onProgress) {
-    var label = document.querySelector('#cne-gate div');
-    function setText(t) { if (label) label.textContent = t; }
-    function fmtBytes(b) {
-      if (b >= 1048576) return (b / 1048576).toFixed(1) + ' MB';
-      if (b >= 1024) return (b / 1024).toFixed(0) + ' KB';
-      return b + ' B';
+    var list = window.__CNE_ASSETS || [];
+    var paths = [], seen = {};
+    for (var i = 0; i < list.length; i++) {
+      var id = list[i] && list[i].id;
+      if (!id) continue;
+      var p = decodeURIComponent(id);
+      if (!seen[p]) { seen[p] = 1; paths.push(p); }
     }
-    function fmtTime(sec) {
-      sec = Math.max(0, Math.round(sec));
-      return Math.floor(sec / 60) + ':' + ('0' + (sec % 60)).slice(-2);
-    }
+    var total = paths.length, done = 0, idx = 0, failed = 0;
+    var hasCache = typeof caches !== 'undefined';
+    var store = hasCache ? caches.open('cne-v1') : Promise.resolve(null);
 
-    // one request for the whole pack, with download progress, speed and eta
-    function loadZip() {
-      return fetch('./assets.zip').then(function (r) {
-        if (!r.ok) throw 0;
-        var total = parseInt(r.headers.get('content-length') || '0', 10);
-        var reader = r.body.getReader();
-        var received = 0, start = Date.now(), chunks = [];
-
-        function pump() {
-          return reader.read().then(function (res) {
-            if (res.done) return;
-            chunks.push(res.value);
-            received += res.value.length;
-            var elapsed = (Date.now() - start) / 1000;
-            var speed = elapsed > 0 ? received / elapsed : 0;
-            var eta = speed > 0 && total > 0 ? (total - received) / speed : 0;
-            setText('正在下载 ' + fmtBytes(received) + ' / ' + fmtBytes(total) +
-                    '   ' + (speed / 1048576).toFixed(1) + ' MB/s' +
-                    '   剩余 ' + fmtTime(eta));
-            if (onProgress) onProgress(received, total, speed, eta);
-            return pump();
+    // read from the browser's disk cache first and only download what is missing,
+    // so the server is hit once and later boots build the memory disk locally
+    function loadOne(url, cache) {
+      if (cache) {
+        return cache.match(url).then(function (hit) {
+          if (hit) return hit.blob();
+          return fetch(url).then(function (r) {
+            if (!r.ok) throw 0;
+            cache.put(url, r.clone());
+            return r.blob();
           });
-        }
-
-        return pump().then(function () {
-          var buf = new Uint8Array(received), off = 0;
-          for (var i = 0; i < chunks.length; i++) { buf.set(chunks[i], off); off += chunks[i].length; }
-          return buf;
         });
+      }
+      return fetch(url).then(function (r) {
+        if (!r.ok) throw 0;
+        return r.blob();
       });
     }
 
-    function unpack(buf) {
-      setText('正在解压 ' + fmtBytes(buf.length) + ' …');
-      var files = fflate.unzipSync(buf);
-      var names = Object.keys(files);
-      for (var i = 0; i < names.length; i++) {
-        var n = names[i];
-        if (n.charAt(n.length - 1) === '/') continue;
-        window.__CNE_FS_MAP[n] = URL.createObjectURL(new Blob([files[n]]));
-      }
-      setText('完成');
-    }
-
-    return loadZip().then(unpack).catch(function () {
-      // no zip (old build): fall back to fetching the files one by one
-      var list = window.__CNE_ASSETS || [];
-      var paths = [], seen = {};
-      for (var i = 0; i < list.length; i++) {
-        var id = list[i] && list[i].id;
-        if (!id) continue;
-        var p = decodeURIComponent(id);
-        if (!seen[p]) { seen[p] = 1; paths.push(p); }
-      }
-      var total = paths.length, done = 0, idx = 0, failed = 0;
+    return store.then(function (cache) {
       function next() {
         if (idx >= total) return Promise.resolve();
-        var p = paths[idx++];
-        if (window.__CNE_FS_MAP[p]) { done++; return next(); }
-        return fetch('./' + p).then(function (r) {
-          if (!r.ok) throw 0;
-          return r.blob();
-        }).then(function (b) {
+        var p = paths[idx++], url = './' + p;
+        if (window.__CNE_FS_MAP[p]) { done++; if (onProgress) onProgress(done, total, failed); return next(); }
+        return loadOne(url, cache).then(function (b) {
           window.__CNE_FS_MAP[p] = URL.createObjectURL(b);
         }).catch(function () {
           failed++;
         }).then(function () {
           done++;
-          if (onProgress) onProgress(done, total, 0, 0);
+          if (onProgress) onProgress(done, total, failed);
           return next();
         });
       }
       var ws = [];
       for (var w = 0; w < 6; w++) ws.push(next());
-      return Promise.all(ws);
+      return Promise.all(ws).then(function () { return failed; });
     });
   };
 
@@ -134,8 +96,11 @@ GATE = """<script>
       if (window.__cneEmbed) window.__cneEmbed();
     }
     if (!gate || !window.__CNE_FS_prepareAll) { finish(); return; }
-    // the loader writes its own text (download / speed / eta / unpack)
-    window.__CNE_FS_prepareAll(function () {}).then(finish, finish);
+    var label = gate.querySelector('div');
+    if (label) label.textContent = '正在载入资源 0 / 0';
+    window.__CNE_FS_prepareAll(function (done, total, failed) {
+      if (label) label.textContent = '正在载入资源 ' + done + ' / ' + total + (failed ? '  失败 ' + failed : '');
+    }).then(finish, finish);
   };
 
   document.addEventListener('pointerdown', window.__cneStart, true);
@@ -147,7 +112,7 @@ GATE = """<script>
 # the asset table is unreadable at runtime on the inlined web build, so the build
 # also writes the flat list of ids next to the engine and the page loads it first
 if 'asset-ids.js' not in html:
-    tag = '<script type="text/javascript" src="./fflate.js"></script>' + NEWLINE + '<script type="text/javascript" src="./asset-ids.js"></script>'
+    tag = '<script type="text/javascript" src="./asset-ids.js"></script>'
     engine = re.search(r'<script[^>]*src="[^"]*CodenameEngine\.js', html)
     if engine:
         html = html[:engine.start()] + tag + NEWLINE + html[engine.start():]
