@@ -146,15 +146,8 @@ class MainState extends FlxState {
 			}
 		}
 
-		#if web
-		// the page already holds every asset in memory, so the whole table is loaded
-		// up front and the next state can find all of it in the cache
-		FlxG.switchState(new funkin.menus.WebLoadingState(
-			[""],
-			function() return cast Type.createInstance(startState, [])));
-		#else
+		// no loading screen: the page already holds every asset, go straight in
 		FlxG.switchState(cast Type.createInstance(startState, []));
-		#end
 	}
 
 }

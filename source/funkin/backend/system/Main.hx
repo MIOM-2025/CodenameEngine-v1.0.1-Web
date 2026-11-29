@@ -170,6 +170,11 @@ class Main extends Sprite
 		Assets.registerLibrary('default', lib);
 		#end
 
+		#if web
+		// keep the frame rate visible in the browser build
+		FlxG.debugger.visible = true;
+		#end
+
 		funkin.options.PlayerSettings.init();
 		Options.load();
 
