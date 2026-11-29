@@ -621,28 +621,62 @@ class Sound extends EventDispatcher
 	{
 		#if (lime && js && html5)
 		// the browser plays a plain audio element reliably while the Howler path
-		// stays silent here, so every sound goes through one. One loaded element is
-		// kept per path and cloned, otherwise each play pays for loading it again
+		// stays silent here, so every sound goes through one
 		if (__buffer != null && __buffer.__cnePath != null)
 		{
-			var cache:Dynamic = untyped js.Browser.window.__CNE_AUDIO_CACHE;
-			if (cache == null)
+			var path:String = __buffer.__cnePath;
+			// music and song tracks are long: never keep a template, and free the
+			// element as soon as it ends. Short effects get a small LRU of loaded
+			// templates so repeats start instantly without piling up memory
+			var long = path.indexOf("/music/") >= 0 || path.indexOf("/songs/") >= 0;
+			var player:Dynamic;
+
+			if (long)
 			{
-				cache = {};
-				untyped js.Browser.window.__CNE_AUDIO_CACHE = cache;
+				player = untyped js.Syntax.code("new Audio({0})", path);
+			}
+			else
+			{
+				var cache:Dynamic = untyped js.Browser.window.__CNE_AUDIO_CACHE;
+				if (cache == null)
+				{
+					cache = {};
+					untyped js.Browser.window.__CNE_AUDIO_CACHE = cache;
+				}
+				var order:Array<String> = untyped js.Browser.window.__CNE_AUDIO_ORDER;
+				if (order == null)
+				{
+					order = [];
+					untyped js.Browser.window.__CNE_AUDIO_ORDER = order;
+				}
+
+				var template:Dynamic = Reflect.field(cache, path);
+				if (template == null)
+				{
+					template = untyped js.Syntax.code("new Audio({0})", path);
+					template.preload = "auto";
+					Reflect.setField(cache, path, template);
+					untyped js.Syntax.code("{0}.load();", template);
+					order.push(path);
+
+					while (order.length > 48)
+					{
+						var old = order.shift();
+						if (old == null) break;
+						var stale:Dynamic = Reflect.field(cache, old);
+						if (stale != null)
+						{
+							stale.src = "";
+							Reflect.deleteField(cache, old);
+						}
+					}
+				}
+
+				player = untyped js.Syntax.code("{0}.cloneNode(false);", template);
 			}
 
-			var template:Dynamic = Reflect.field(cache, __buffer.__cnePath);
-			if (template == null)
-			{
-				template = untyped js.Syntax.code("new Audio({0})", __buffer.__cnePath);
-				template.preload = "auto";
-				Reflect.setField(cache, __buffer.__cnePath, template);
-				untyped js.Syntax.code("{0}.load();", template);
-			}
-
-			var player:Dynamic = untyped js.Syntax.code("{0}.cloneNode(false);", template);
 			if (sndTransform != null) untyped js.Syntax.code("{0}.volume = {1};", player, sndTransform.volume);
+			untyped js.Syntax.code("{0}.onended = function() {{ {0}.src = ''; }};", player);
 			untyped js.Syntax.code("{0}.play();", player);
 			return null;
 		}
