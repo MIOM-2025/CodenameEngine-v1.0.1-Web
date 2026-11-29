@@ -231,7 +231,6 @@ class Sound extends EventDispatcher
 	#if lime
 	@:noCompletion private var __buffer:AudioBuffer;
 	@:noCompletion private var __cneAudio:Dynamic;
-	@:noCompletion private var __cneEffects:Array<Dynamic> = [];
 	#end
 
 	#if openfljs
@@ -290,16 +289,6 @@ class Sound extends EventDispatcher
 	**/
 	public function close():Void
 	{
-		#if (lime && js && html5)
-		// every play created a real audio element; stop them all so a track from the
-		// previous state cannot keep sounding after the state switched
-		for (audio in __cneEffects)
-		{
-			if (audio == null) continue;
-			untyped js.Syntax.code("try {{ {0}.pause(); {0}.src = ''; }} catch (e) {{}}", audio);
-		}
-		__cneEffects = [];
-		#end
 		#if lime
 		if (__buffer != null)
 		{
@@ -645,7 +634,6 @@ class Sound extends EventDispatcher
 				var track:Dynamic = untyped js.Syntax.code("new Audio({0})", path);
 				untyped js.Syntax.code("{0}.onended = function() {{ {0}.src = ''; }};", track);
 				untyped js.Syntax.code("{0}.play();", track);
-				__cneEffects.push(track);
 				return null;
 			}
 
@@ -659,7 +647,6 @@ class Sound extends EventDispatcher
 			if (sndTransform != null) untyped js.Syntax.code("{0}.volume = {1};", effect, sndTransform.volume);
 			untyped js.Syntax.code("{0}.onended = function() {{ {0}.src = ''; }};", effect);
 			untyped js.Syntax.code("{0}.play();", effect);
-			__cneEffects.push(effect);
 			return null;
 		}
 		#end
