@@ -621,12 +621,29 @@ class Sound extends EventDispatcher
 	{
 		#if (lime && js && html5)
 		// the browser plays a plain audio element reliably while the Howler path
-		// stays silent here, so every sound goes through one
+		// stays silent here, so every sound goes through one. One loaded element is
+		// kept per path and cloned, otherwise each play pays for loading it again
 		if (__buffer != null && __buffer.__cnePath != null)
 		{
-			var audio:Dynamic = untyped js.Syntax.code("new Audio({0})", __buffer.__cnePath);
-			if (sndTransform != null) untyped js.Syntax.code("{0}.volume = {1};", audio, sndTransform.volume);
-			untyped js.Syntax.code("{0}.play();", audio);
+			var cache:Dynamic = untyped js.Browser.window.__CNE_AUDIO_CACHE;
+			if (cache == null)
+			{
+				cache = {};
+				untyped js.Browser.window.__CNE_AUDIO_CACHE = cache;
+			}
+
+			var template:Dynamic = Reflect.field(cache, __buffer.__cnePath);
+			if (template == null)
+			{
+				template = untyped js.Syntax.code("new Audio({0})", __buffer.__cnePath);
+				template.preload = "auto";
+				Reflect.setField(cache, __buffer.__cnePath, template);
+				untyped js.Syntax.code("{0}.load();", template);
+			}
+
+			var player:Dynamic = untyped js.Syntax.code("{0}.cloneNode(false);", template);
+			if (sndTransform != null) untyped js.Syntax.code("{0}.volume = {1};", player, sndTransform.volume);
+			untyped js.Syntax.code("{0}.play();", player);
 			return null;
 		}
 		#end
