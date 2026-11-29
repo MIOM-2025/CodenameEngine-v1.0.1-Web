@@ -619,6 +619,18 @@ class Sound extends EventDispatcher
 	**/
 	public function play(startTime:Float = 0.0, loops:Int = 0, sndTransform:SoundTransform = null):SoundChannel
 	{
+		#if (lime && js && html5)
+		// the browser plays a plain audio element reliably while the Howler path
+		// stays silent here, so every sound goes through one
+		if (__buffer != null && __buffer.__cnePath != null)
+		{
+			var audio:Dynamic = untyped js.Syntax.code("new Audio({0})", __buffer.__cnePath);
+			if (sndTransform != null) untyped js.Syntax.code("{0}.volume = {1};", audio, sndTransform.volume);
+			untyped js.Syntax.code("{0}.play();", audio);
+			return null;
+		}
+		#end
+
 		#if lime
 		if (__buffer == null || SoundMixer.__soundChannels.length >= SoundMixer.MAX_ACTIVE_CHANNELS)
 		{

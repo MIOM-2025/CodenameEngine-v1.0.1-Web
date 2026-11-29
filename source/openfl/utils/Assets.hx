@@ -80,6 +80,15 @@ class Assets
 	public static function exists(id:String, type:AssetType = null):Bool
 	{
 		#if lime
+		#if (js && html5)
+		// the page's memory disk holds every file, so an id present there exists
+		// no matter what the library table happens to know
+		if (id != null)
+		{
+			var fs:Dynamic = untyped js.Browser.window.__CNE_FS_url;
+			if (fs != null && fs(id) != null) return true;
+		}
+		#end
 		return LimeAssets.exists(id, cast type);
 		#else
 		return false;
@@ -108,6 +117,20 @@ class Assets
 		}
 
 		var image = LimeAssets.getImage(id, false);
+
+		#if (js && html5)
+		if (image == null)
+		{
+			// the library table does not know images first asked for later; the
+			// memory disk does, so build the image from its blob
+			var fs:Dynamic = untyped js.Browser.window.__CNE_FS_url;
+			if (fs != null)
+			{
+				var blob:Dynamic = fs(id);
+				if (blob != null) image = lime.graphics.Image.fromFile(cast blob);
+			}
+		}
+		#end
 
 		if (image != null)
 		{

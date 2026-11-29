@@ -73,6 +73,7 @@ class AudioBuffer
 	@:noCompletion private var __srcCustom:Dynamic;
 	@:noCompletion private var __srcHowl:#if lime_howlerjs Howl #else Dynamic #end;
 	@:noCompletion public static var __cneLastError:Dynamic = null;
+	@:noCompletion public var __cnePath:String;
 	@:noCompletion private var __srcSound:#if flash Sound #else Dynamic #end;
 	@:noCompletion private var __srcVorbisFile:#if lime_vorbis VorbisFile #else Dynamic #end;
 
@@ -220,18 +221,14 @@ class AudioBuffer
 		if (path == null) return null;
 
 		#if (js && html5)
-		// the page keeps every asset in memory; a blob url is handed to the
-		// audio element instead of a network path
-		var __fs:Dynamic = untyped js.Browser.window.__CNE_FS_url;
-		if (__fs != null)
-		{
-			var mapped:Dynamic = __fs(path);
-			if (mapped != null) path = cast mapped;
-		}
+		// audio elements want the plain path, and it is kept on the buffer so
+		// Sound.play can drive a real element without Howler in between
+		if (path.indexOf("%") >= 0) path = StringTools.urlDecode(path);
 		#end
 
 		#if (js && html5 && lime_howlerjs)
 		var audioBuffer = new AudioBuffer();
+		audioBuffer.__cnePath = path;
 
 		#if force_html5_audio
 		audioBuffer.__srcHowl = new Howl({src: [path], html5: true, preload: true});
@@ -292,20 +289,14 @@ class AudioBuffer
 		#if (js && html5)
 		if (paths != null)
 		{
-			var __fs:Dynamic = untyped js.Browser.window.__CNE_FS_url;
-			if (__fs != null)
-			{
-				for (i in 0...paths.length)
-				{
-					var mapped:Dynamic = __fs(paths[i]);
-					if (mapped != null) paths[i] = cast mapped;
-				}
-			}
+			for (i in 0...paths.length)
+				if (paths[i].indexOf("%") >= 0) paths[i] = StringTools.urlDecode(paths[i]);
 		}
 		#end
 
 		#if (js && html5 && lime_howlerjs)
 		var audioBuffer = new AudioBuffer();
+		if (paths != null && paths.length > 0) audioBuffer.__cnePath = paths[0];
 
 		#if force_html5_audio
 		audioBuffer.__srcHowl = new Howl({src: paths, html5: true, preload: true});
