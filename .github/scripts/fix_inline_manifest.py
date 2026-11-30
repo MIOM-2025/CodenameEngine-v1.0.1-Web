@@ -48,6 +48,11 @@ DEFERRED_PREFIXES = (
 
 
 def should_defer(asset_id, asset_type):
+    # audio is the heavy part: preloading every track makes lime sit at the last
+    # percent while tens of megabytes of ogg are parsed. Pictures and text are
+    # what the title screen needs, so only those stay preloaded.
+    if asset_type in ('MUSIC', 'SOUND'):
+        return True
     # some manifest entries have no file in the web build (mostly mp3s); a preload
     # entry without a file keeps lime's loader waiting at the last percent
     if asset_id:
