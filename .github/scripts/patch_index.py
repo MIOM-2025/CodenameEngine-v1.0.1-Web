@@ -27,6 +27,7 @@ GATE = """<script>
   // every asset is pulled into an in-memory disk once; the engine then loads
   // from these blob urls (or the warmed browser cache) instead of the network
   window.__CNE_FS_MAP = window.__CNE_FS_MAP || {};
+  window.__CNE_FS_IMAGES = window.__CNE_FS_IMAGES || {};
   window.__CNE_FS_url = function (path) {
     if (!path) return null;
     var k = String(path).replace(/^\.\//, '');
@@ -72,7 +73,16 @@ GATE = """<script>
         var p = paths[idx++], url = './' + p;
         if (window.__CNE_FS_MAP[p]) { done++; if (onProgress) onProgress(done, total, failed); return next(); }
         return loadOne(url, cache).then(function (b) {
-          window.__CNE_FS_MAP[p] = URL.createObjectURL(b);
+          var blobUrl = URL.createObjectURL(b);
+          window.__CNE_FS_MAP[p] = blobUrl;
+          // decode pictures now: the engine's lookups are synchronous and cannot
+          // wait for an async decode later
+          if (/\.(png|jpe?g)$/i.test(p)) {
+            var im = new Image();
+            im.src = blobUrl;
+            var dec = im.decode ? im.decode() : new Promise(function (res) { im.onload = res; im.onerror = res; });
+            return dec.then(function () { window.__CNE_FS_IMAGES[p] = im; }, function () {});
+          }
         }).catch(function () {
           failed++;
         }).then(function () {
