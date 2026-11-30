@@ -46,22 +46,11 @@ GATE = """<script>
       if (!seen[p]) { seen[p] = 1; paths.push(p); }
     }
     var total = paths.length, done = 0, idx = 0, failed = 0;
-    var hasCache = typeof caches !== 'undefined';
-    var store = hasCache ? caches.open('cne-v1') : Promise.resolve(null);
+    var store = Promise.resolve(null);
 
-    // read from the browser's disk cache first and only download what is missing,
-    // so the server is hit once and later boots build the memory disk locally
-    function loadOne(url, cache) {
-      if (cache) {
-        return cache.match(url).then(function (hit) {
-          if (hit) return hit.blob();
-          return fetch(url).then(function (r) {
-            if (!r.ok) throw 0;
-            cache.put(url, r.clone());
-            return r.blob();
-          });
-        });
-      }
+    // plain fetch into memory blobs: a cache.match per file made the first boot
+    // crawl through 990 disk lookups, which is exactly what felt like a freeze
+    function loadOne(url) {
       return fetch(url).then(function (r) {
         if (!r.ok) throw 0;
         return r.blob();
@@ -73,7 +62,7 @@ GATE = """<script>
         if (idx >= total) return Promise.resolve();
         var p = paths[idx++], url = './' + p;
         if (window.__CNE_FS_MAP[p]) { done++; if (onProgress) onProgress(done, total, failed); return next(); }
-        return loadOne(url, cache).then(function (b) {
+        return loadOne(url).then(function (b) {
           window.__CNE_FS_MAP[p] = URL.createObjectURL(b);
           // text can be read once now and handed out synchronously later
           if (/\.(txt|json|xml|hx)$/i.test(p)) {
