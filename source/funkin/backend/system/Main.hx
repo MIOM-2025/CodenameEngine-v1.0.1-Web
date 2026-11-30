@@ -89,7 +89,7 @@ class Main extends Sprite
 
 		addChild(game = new FunkinGame(gameWidth, gameHeight, MainState, Options.framerate, Options.framerate, skipSplash, startFullscreen));
 
-		#if (!mobile || web)
+		#if (!mobile && !web)
 		addChild(framerateSprite = new funkin.backend.system.framerate.Framerate());
 		SystemInfo.init();
 		#end
@@ -168,11 +168,6 @@ class Main extends Sprite
 		}
 		#else
 		Assets.registerLibrary('default', lib);
-		#end
-
-		#if web
-		// keep the frame rate visible in the browser build
-		FlxG.debugger.visible = true;
 		#end
 
 		funkin.options.PlayerSettings.init();
