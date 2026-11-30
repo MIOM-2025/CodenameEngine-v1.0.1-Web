@@ -48,8 +48,12 @@ DEFERRED_PREFIXES = (
 
 
 def should_defer(asset_id, asset_type):
-    # the page holds every asset in memory now, so lime's own manifest preload is
-    # left enabled; the engine starts with all of it already cached
+    # some manifest entries have no file in the web build (mostly mp3s); a preload
+    # entry without a file keeps lime's loader waiting at the last percent
+    if asset_id:
+        rel = unquote(asset_id)
+        if not os.path.exists(os.path.join('export/release/html5/bin', rel)):
+            return True
     return False
 
 
