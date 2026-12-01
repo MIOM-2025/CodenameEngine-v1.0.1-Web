@@ -346,6 +346,17 @@ class Assets
 	**/
 	public static function getText(id:String):String
 	{
+		#if (js && html5)
+		// the page keeps the text of every file it fetched, and lime's own lookup
+		// cannot see it, so consult that cache first
+		var __cache:Dynamic = untyped js.Browser.window.__CNE_FS_TEXT;
+		if (__cache != null)
+		{
+			var __text:Dynamic = Reflect.field(__cache, id);
+			if (__text == null) __text = Reflect.field(__cache, StringTools.urlDecode(id));
+			if (__text != null) return cast __text;
+		}
+		#end
 		#if lime
 		return LimeAssets.getText(id);
 		#else
