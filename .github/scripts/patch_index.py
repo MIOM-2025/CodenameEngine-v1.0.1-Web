@@ -33,7 +33,11 @@ GATE = """<script>
     if (!path) return null;
     var k = String(path).replace(/^\.\//, '');
     var m = window.__CNE_FS_MAP;
-    return m[k] || m[decodeURIComponent(k)] || null;
+    var hit = m[k] || m[decodeURIComponent(k)];
+    // the disk keeps the manifest prefix while callers hand over plain paths
+    if (!hit && k.indexOf('assets/') !== 0) hit = m['assets/' + k];
+    if (!hit && k.indexOf('assets/') !== 0) hit = m['assets/' + decodeURIComponent(k)];
+    return hit || null;
   };
 
   window.__CNE_FS_prepareAll = function (onProgress) {
