@@ -130,6 +130,13 @@ jobs:
         continue-on-error: true
         run: python3 .github/scripts/patch_lime_image.py
 
+      - name: Fetch the EEP mod from its repository
+        run: |
+          git clone --depth 1 https://github.com/MIOM-2025/Elmore-Ending-Pain-3.0-Port.git /tmp/eep-mod
+          rsync -a /tmp/eep-mod/mods/Elmore_Ending_Pain/ ./mods/Elmore_Ending_Pain/ || true
+          rsync -a /tmp/eep-mod/assets/ ./assets/ || true
+          du -sh mods assets 2>/dev/null || true
+
       - name: Build HTML5
         run: haxelib run lime build html5
 
