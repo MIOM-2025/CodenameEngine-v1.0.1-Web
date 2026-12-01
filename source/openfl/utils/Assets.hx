@@ -354,6 +354,9 @@ class Assets
 		{
 			var __text:Dynamic = Reflect.field(__cache, id);
 			if (__text == null) __text = Reflect.field(__cache, StringTools.urlDecode(id));
+			// callers pass plain paths while the cache keys keep the manifest prefix
+			if (__text == null && !StringTools.startsWith(id, 'assets/'))
+				__text = Reflect.field(__cache, 'assets/' + id);
 			if (__text != null) return cast __text;
 		}
 		#end
