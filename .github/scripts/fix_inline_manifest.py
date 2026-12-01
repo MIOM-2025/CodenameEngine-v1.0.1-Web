@@ -48,8 +48,10 @@ DEFERRED_PREFIXES = (
 
 
 def should_defer(asset_id, asset_type):
-    # some manifest entries have no file in the web build (mostly mp3s); a preload
-    # entry without a file keeps lime's loader waiting at the last percent
+    # the song tracks alone are tens of megabytes of ogg; decoding all of them up
+    # front is what parks the loader at the last percent
+    if asset_type in ('MUSIC', 'SOUND'):
+        return True
     if asset_id:
         rel = unquote(asset_id)
         if not os.path.exists(os.path.join('export/release/html5/bin', rel)):

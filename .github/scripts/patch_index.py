@@ -43,6 +43,7 @@ GATE = """<script>
       var id = list[i] && list[i].id;
       if (!id) continue;
       var p = decodeURIComponent(id);
+      if (!/\.(png|jpe?g|gif|webp|ttf|otf|woff2?|txt|json|xml|hx|frag|vert)$/i.test(p)) continue;
       if (!seen[p]) { seen[p] = 1; paths.push(p); }
     }
     var total = paths.length, done = 0, idx = 0, failed = 0;
@@ -70,6 +71,9 @@ GATE = """<script>
           }
         }).catch(function () {
           failed++;
+          window.__CNE_FAILED = window.__CNE_FAILED || [];
+          if (window.__CNE_FAILED.length < 20) window.__CNE_FAILED.push(p);
+          if (window.console) console.warn('[cne] failed', p);
         }).then(function () {
           done++;
           if (onProgress) onProgress(done, total, failed);
