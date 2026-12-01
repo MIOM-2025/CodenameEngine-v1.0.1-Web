@@ -25,6 +25,10 @@ typedef AddonInfo = {
 class MainState extends FlxState {
 	public static var initiated:Bool = false;
 	public override function create() {
+		#if web
+		// map the plain paths the engine asks for onto the manifest ids lime loaded
+		funkin.backend.assets.WebLoader.aliasAll();
+		#end
 		super.create();
 		if (!initiated) {
 			Main.loadGameSettings();
