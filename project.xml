@@ -163,7 +163,8 @@
 		<assets path="assets/"    rename="assets"	exclude="*.mp3" unless="web"/>
 
 		<!-- TODO: make it copy this manually, instead of using assets node, so it doesn't manually check for fonts -->
-		<assets path='mods' rename='mods' embed='false' />
+		<assets path='mods' rename='mods' embed='false' preload='false' if='web' />
+		<assets path='mods' rename='mods' embed='false' unless='web' />
 	</section>
 
 	<assets path='art/readme.txt' rename='do NOT readme.txt' />
