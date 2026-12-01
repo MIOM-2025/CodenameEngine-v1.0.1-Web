@@ -48,15 +48,9 @@ DEFERRED_PREFIXES = (
 
 
 def should_defer(asset_id, asset_type):
-    # the song tracks alone are tens of megabytes of ogg; decoding all of them up
-    # front is what parks the loader at the last percent
-    if asset_type in ('MUSIC', 'SOUND'):
-        return True
-    if asset_id:
-        rel = unquote(asset_id)
-        if not os.path.exists(os.path.join('export/release/html5/bin', rel)):
-            return True
-    return False
+    # nothing is preloaded up front: the page already holds every file in its memory
+    # disk, so any boot preload only adds a chance for the loader to stall
+    return True
 
 
 def trim(serialized):
