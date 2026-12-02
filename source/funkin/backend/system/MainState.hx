@@ -149,7 +149,7 @@ class MainState extends FlxState {
 		// the browser decodes images asynchronously while the engine asks for them
 		// synchronously, so warm the pictures up before the first state asks
 		var __go = function() FlxG.switchState(cast Type.createInstance(startState, []));
-		funkin.backend.assets.WebLoader.preload(['images/', 'flixel/'], null, __go);
+		funkin.backend.assets.WebLoader.preload(['images/', 'flixel/'], function(done:Int, total:Int) {}, __go);
 		#else
 		FlxG.switchState(cast Type.createInstance(startState, []));
 		#end
