@@ -48,7 +48,10 @@ DEFERRED_PREFIXES = (
 
 
 def should_defer(asset_id, asset_type):
-    # official preload: every manifest entry is fetched and decoded at boot
+    # official preload for everything except the song tracks: tens of megabytes of
+    # ogg decoded up front is what parks the loader at the last percent
+    if asset_type in ('MUSIC', 'SOUND'):
+        return True
     return False
 
 
