@@ -110,7 +110,7 @@ GATE = """<script>
   document.addEventListener('keydown', window.__cneStart, true);
 })();
 </script>
-<div id="cne-gate" style="position:fixed;inset:0;z-index:2147483640;display:flex;align-items:center;justify-content:center;background:#0d0d12;color:#e8e8f0;font:600 20px system-ui,sans-serif;cursor:pointer;user-select:none;text-align:center"><div>点击开始<br><span style="font:400 13px system-ui,sans-serif;opacity:.65">tap to start</span></div></div>"""
+<div id="cne-gate" style="position:fixed;inset:0;z-index:2147483640;display:flex;align-items:center;justify-content:center;background:#0d0d12;color:#e8e8f0;font:600 20px system-ui,sans-serif;cursor:pointer;user-select:none;text-align:center"><div>点击开始<br><span style="font:400 13px system-ui,sans-serif;opacity:.65">tap to start</span><div id="cne-status" style="margin-top:8px;font:400 12px system-ui,sans-serif;opacity:.8"></div></div></div>"""
 
 # the asset table is unreadable at runtime on the inlined web build, so the build
 # also writes the flat list of ids next to the engine and the page loads it first
@@ -128,10 +128,10 @@ if 'asset-ids.js' not in html:
 if 'cne-gate' not in html:
     html = re.sub(r'lime\.embed\s*\(([^;]*?)\);',
                   lambda m: ('window.__cneEmbed = function () { '
-                            'if (window.console) console.log("[cne] embed start"); '
-                            'try { lime.embed(' + m.group(1) + '); '
-                            'if (window.console) console.log("[cne] embed returned"); '
-                            '} catch (e) { if (window.console) console.error("[cne] embed failed", e); } };'),
+                            'function show(t) { var el = document.getElementById("cne-status"); if (el) el.textContent = t; } '
+                            'show("lime.embed 开始"); '
+                            'try { lime.embed(' + m.group(1) + '); show("lime.embed 已返回"); '
+                            '} catch (e) { show("lime.embed 失败: " + (e && e.message ? e.message : e)); } };'),
                   html, count=1)
 
     if '</body>' in html:
