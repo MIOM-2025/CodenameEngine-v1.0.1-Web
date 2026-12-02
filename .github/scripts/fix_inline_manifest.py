@@ -48,9 +48,8 @@ DEFERRED_PREFIXES = (
 
 
 def should_defer(asset_id, asset_type):
-    # nothing is preloaded up front: the page already holds every file in its memory
-    # disk, so any boot preload only adds a chance for the loader to stall
-    return True
+    # official preload: every manifest entry is fetched and decoded at boot
+    return False
 
 
 def trim(serialized):

@@ -148,18 +148,16 @@
 
 	<source name="source" />
 
-	<define name="NO_PRELOAD_ALL" />
+	<define name="PRELOAD_ALL" />
 
-	<!-- Web builds must not pull the whole library at boot: 977 files / 183 MB would
-	     be fetched and decoded up front. Resources are loaded on demand instead. -->
-	<library name="assets" preload="false" if="web" />
-	<library name="assets" preload="true" unless="web" />
+	<!-- Official preload: the whole library is fetched and decoded at boot. -->
+	<library name="assets" preload="true" />
 
 	<section unless="TEST_BUILD">
 		<!-- preload=false is what actually clears the per-entry preload flag in
 		     manifest/default.json; without it the browser downloads and decodes all
 		     977 files at boot. -->
-		<assets path="assets/"    rename="assets"	preload="false" exclude="*.mp3,music/pixel/*,sounds/cutscenes/*" if="web"/>
+		<assets path="assets/"    rename="assets"	exclude="*.mp3,music/pixel/*,sounds/cutscenes/*" if="web"/>
 		<assets path="assets/"    rename="assets"	exclude="*.mp3" unless="web"/>
 
 		<!-- TODO: make it copy this manually, instead of using assets node, so it doesn't manually check for fonts -->
