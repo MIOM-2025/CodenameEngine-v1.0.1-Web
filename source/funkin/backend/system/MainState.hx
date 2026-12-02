@@ -145,8 +145,14 @@ class MainState extends FlxState {
 			}
 		}
 
-		// no loading screen: the page already holds every asset, go straight in
+		#if web
+		// the browser decodes images asynchronously while the engine asks for them
+		// synchronously, so warm the pictures up before the first state asks
+		var __go = function() FlxG.switchState(cast Type.createInstance(startState, []));
+		funkin.backend.assets.WebLoader.preload(['images/', 'flixel/'], null, __go);
+		#else
 		FlxG.switchState(cast Type.createInstance(startState, []));
+		#end
 	}
 
 }
