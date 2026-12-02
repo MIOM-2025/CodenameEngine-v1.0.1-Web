@@ -127,7 +127,11 @@ if 'asset-ids.js' not in html:
 # at the end of the body so no script tag is ever nested inside another one
 if 'cne-gate' not in html:
     html = re.sub(r'lime\.embed\s*\(([^;]*?)\);',
-                  lambda m: 'window.__cneEmbed = function () { lime.embed(' + m.group(1) + '); };',
+                  lambda m: ('window.__cneEmbed = function () { '
+                            'if (window.console) console.log("[cne] embed start"); '
+                            'try { lime.embed(' + m.group(1) + '); '
+                            'if (window.console) console.log("[cne] embed returned"); '
+                            '} catch (e) { if (window.console) console.error("[cne] embed failed", e); } };'),
                   html, count=1)
 
     if '</body>' in html:
