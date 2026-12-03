@@ -93,7 +93,7 @@ GATE = """<script>
   window.__cneStart = function () {
     if (window.__cneStarted) return;
     window.__cneStarted = true;
-    var gate = document.getElement byId('cne-gate');
+    var gate = document.getElementById('cne-gate');
     var logEl = document.getElementById('cne-log');
     var statusEl = document.getElementById('cne-status');
     function log(msg) { var t = new Date().toLocaleTimeString(); var line = '[' + t + '] ' + msg; if (logEl) { logEl.textContent += '
