@@ -94,11 +94,19 @@ GATE = """<script>
     if (window.__cneStarted) return;
     window.__cneStarted = true;
     var gate = document.getElementById('cne-gate');
+    var logEl = document.getElementById('cne-log');
+    var statusEl = document.getElementById('cne-status');
+    function log(msg) { var t = new Date().toLocaleTimeString(); var line = '[' + t + '] ' + msg; if (logEl) { logEl.textContent += '
+' + line; logEl.scrollTop = logEl.scrollHeight; } if (window.console) console.log('[cne] ' + msg); }
+    function status(msg) { if (window.console) console.log('[cne] ' + msg); if (statusEl) statusEl.textContent = msg; }
     function finish() {
-      if (gate && gate.parentNode) gate.parentNode.removeChild(gate);
-      if (window.__cneEmbed) window.__cneEmbed();
+      log('finish() called');
+      if (gate && gate.parentNode) { log('removing gate'); gate.parentNode.removeChild(gate); }
+      if (window.__cneEmbed) { log('calling __cneEmbed'); window.__cneEmbed(); } else { log('__cneEmbed not defined'); }
     }
-    // official preload: lime fetches the manifest itself, the page just hands over
+    log('__cneStart entered');
+    if (!gate) { log('gate not found'); finish(); return; }
+    log('calling finish()');
     finish();
   };
 
@@ -106,7 +114,7 @@ GATE = """<script>
   document.addEventListener('keydown', window.__cneStart, true);
 })();
 </script>
-<div id="cne-gate" style="position:fixed;inset:0;z-index:2147483640;display:flex;align-items:center;justify-content:center;background:#0d0d12;color:#e8e8f0;font:600 20px system-ui,sans-serif;cursor:pointer;user-select:none;text-align:center"><div>点击开始<br><span style="font:400 13px system-ui,sans-serif;opacity:.65">tap to start</span><div id="cne-status" style="margin-top:8px;font:400 12px system-ui,sans-serif;opacity:.8"></div></div></div>"""
+<div id="cne-gate" style="position:fixed;inset:0;z-index:2147483640;display:flex;align-items:center;justify-content:center;background:#0d0d12;color:#e8e8f0;font:600 20px system-ui,sans-serif;cursor:pointer;user-select:none;text-align:center"><div>点击开始<br><span style="font:400 13px system-ui,sans-serif;opacity:.65">tap to start</span><div id="cne-status" style="margin-top:8px;font:400 12px system-ui,sans-serif;opacity:.8"></div><div id="cne-log" style="margin-top:8px;font:400 11px monospace;opacity:.7;max-height:120px;overflow:auto;text-align:left"></div></div></div>"""
 
 # the asset table is unreadable at runtime on the inlined web build, so the build
 # also writes the flat list of ids next to the engine and the page loads it first
