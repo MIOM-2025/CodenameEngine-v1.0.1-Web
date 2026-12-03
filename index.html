@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	
+	<meta charset="utf-8">
+	
+	<title>Friday Night Funkin' - Codename Engine</title>
+	
+	<meta id="viewport" name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+	<meta name="apple-mobile-web-app-capable" content="yes">
+	
+	
+	<link rel="shortcut icon" type="image/png" href="./favicon.png">
+	
+	
+	<script type="text/javascript" src="./asset-ids.js?v=172901a"></script>
+<script type="text/javascript" src="./CodenameEngine.js?v=172901a"></script>
+	
+	<script>
+		window.addEventListener ("touchmove", function (event) { event.preventDefault (); }, { capture: false, passive: false });
+		if (typeof window.devicePixelRatio != 'undefined' && window.devicePixelRatio > 2) {
+			var meta = document.getElementById ("viewport");
+			meta.setAttribute ('content', 'width=device-width, initial-scale=' + (2 / window.devicePixelRatio) + ', user-scalable=no');
+		}
+	</script>
+	
+	<style>
+		html,body { margin: 0; padding: 0; height: 100%; overflow: hidden; }
+		#openfl-content { background: #000000; width: 100%; height: 100%; }
+		@font-face {
+			font-family: 'Nokia Cellphone FC Small';
+			src: url('flixel/fonts/nokiafc22.ttf') format('truetype');
+			font-weight: normal;
+			font-style: normal;
+		}
+		@font-face {
+			font-family: 'Monsterrat';
+			src: url('flixel/fonts/monsterrat.ttf') format('truetype');
+			font-weight: normal;
+			font-style: normal;
+		}
+		@font-face {
+			font-family: 'VCR OSD Mono';
+			src: url('assets/fonts/vcr.ttf') format('truetype');
+			font-weight: normal;
+			font-style: normal;
+		}
+		@font-face {
+			font-family: 'Mars Needs Cunnilingus';
+			src: url('assets/fonts/DTM-Mono.ttf') format('truetype');
+			font-weight: normal;
+			font-style: normal;
+		}
+		@font-face {
+			font-family: 'Helvetica Neue Condensed Bold';
+			src: url('assets/fonts/Adult-Swim-Font.ttf') format('truetype');
+			font-weight: normal;
+			font-style: normal;
+		}
+		@font-face {
+			font-family: 'DCC - Cloud';
+			src: url('assets/fonts/fpsCounter.ttf') format('truetype');
+			font-weight: normal;
+			font-style: normal;
+		}
+		@font-face {
+			font-family: 'StatusPlz Regular';
+			src: url('assets/fonts/StatusPlz.ttf') format('truetype');
+			font-weight: normal;
+			font-style: normal;
+		}
+		@font-face {
+			font-family: 'MIOM Outline Regular';
+			src: url('assets/fonts/MIOM.ttf') format('truetype');
+			font-weight: normal;
+			font-style: normal;
+		}
+		@font-face {
+			font-family: 'Pixel Arial 11 Bold';
+			src: url('assets/fonts/pixel.otf') format('truetype');
+			font-weight: normal;
+			font-style: normal;
+		}
+
+		@font-face {
+			font-family: 'Helvetica Neue Condensed Bold';
+			src: url('mods/Elmore_Ending_Pain/fonts/Adult-Swim-Font.eot');
+			src: url('mods/Elmore_Ending_Pain/fonts/Adult-Swim-Font.eot?#iefix') format('embedded-opentype'),
+			url('mods/Elmore_Ending_Pain/fonts/Adult-Swim-Font.svg#my-font-family') format('svg'),
+			url('mods/Elmore_Ending_Pain/fonts/Adult-Swim-Font.woff') format('woff'),
+			url('mods/Elmore_Ending_Pain/fonts/Adult-Swim-Font.ttf') format('truetype');
+			font-weight: normal;
+			font-style: normal;
+		}
+		@font-face {
+			font-family: 'DCC - Cloud';
+			src: url('mods/Elmore_Ending_Pain/fonts/fpsCounter.eot');
+			src: url('mods/Elmore_Ending_Pain/fonts/fpsCounter.eot?#iefix') format('embedded-opentype'),
+			url('mods/Elmore_Ending_Pain/fonts/fpsCounter.svg#my-font-family') format('svg'),
+			url('mods/Elmore_Ending_Pain/fonts/fpsCounter.woff') format('woff'),
+			url('mods/Elmore_Ending_Pain/fonts/fpsCounter.ttf') format('truetype');
+			font-weight: normal;
+			font-style: normal;
+		}
+		@font-face {
+			font-family: 'MIOM Outline Regular';
+			src: url('mods/Elmore_Ending_Pain/fonts/MIOM.eot');
+			src: url('mods/Elmore_Ending_Pain/fonts/MIOM.eot?#iefix') format('embedded-opentype'),
+			url('mods/Elmore_Ending_Pain/fonts/MIOM.svg#my-font-family') format('svg'),
+			url('mods/Elmore_Ending_Pain/fonts/MIOM.woff') format('woff'),
+			url('mods/Elmore_Ending_Pain/fonts/MIOM.ttf') format('truetype');
+			font-weight: normal;
+			font-style: normal;
+		}
+	</style>
+	
+</head>
+<body>
+	
+	<noscript>This webpage makes extensive use of JavaScript. Please enable JavaScript in your web browser to view this page.</noscript>
+	
+	<div id="openfl-content"></div>
+	
+	<script type="text/javascript">
+		window.__cneEmbed = function () { function show(t) { var el = document.getElementById("cne-status"); if (el) el.textContent = t; } show("lime.embed 开始"); try { lime.embed("CodenameEngine", "openfl-content", 1280, 720, { parameters: {} }); show("lime.embed 已返回"); } catch (e) { show("lime.embed 失败: " + (e && e.message ? e.message : e)); } };
+	</script>
+	
+<div id="cne-pad">
+  <div class="cne-pad-group cne-pad-dpad">
+    <button class="cne-btn" data-key="38" aria-label="up">&#9650;</button>
+    <div class="cne-row">
+      <button class="cne-btn" data-key="37" aria-label="left">&#9664;</button>
+      <button class="cne-btn" data-key="40" aria-label="down">&#9660;</button>
+      <button class="cne-btn" data-key="39" aria-label="right">&#9654;</button>
+    </div>
+  </div>
+  <div class="cne-pad-group cne-pad-actions">
+    <button class="cne-btn cne-btn-ok" data-key="13">确定</button>
+    <button class="cne-btn cne-btn-back" data-key="27">返回</button>
+  </div>
+</div>
+<style>
+#cne-pad{position:fixed;inset:auto 0 0 0;display:none;justify-content:space-between;
+  align-items:flex-end;padding:0 14px 18px;box-sizing:border-box;z-index:99999;
+  pointer-events:none;font-family:system-ui,sans-serif;
+  padding-bottom:calc(18px + env(safe-area-inset-bottom,0px));}
+.cne-pad-group{display:flex;flex-direction:column;gap:8px;pointer-events:none;}
+.cne-row{display:flex;gap:8px;}
+.cne-btn{pointer-events:auto;touch-action:none;-webkit-user-select:none;user-select:none;
+  -webkit-tap-highlight-color:transparent;
+  width:62px;height:62px;border-radius:50%;border:2px solid rgba(255,255,255,.5);
+  background:rgba(20,20,28,.45);color:#fff;font-size:20px;font-weight:600;
+  display:flex;align-items:center;justify-content:center;backdrop-filter:blur(2px);}
+.cne-btn:active,.cne-btn.cne-active{background:rgba(120,170,255,.6);border-color:#fff;transform:scale(.94);}
+.cne-btn-ok,.cne-btn-back{width:70px;height:70px;font-size:16px;}
+.cne-btn-ok{background:rgba(60,160,80,.5);}
+.cne-btn-back{background:rgba(180,60,60,.5);}
+@media (pointer:coarse){#cne-pad{display:flex;}}
+</style>
+<script>
+(function () {
+  if (!('ontouchstart' in window) && !(navigator.maxTouchPoints > 0)) return;
+  var pad = document.getElementById('cne-pad');
+  if (!pad) return;
+
+  function fire(type, code) {
+    var ev;
+    try { ev = new KeyboardEvent(type, {bubbles: true, cancelable: true}); }
+    catch (e) { ev = new Event(type, {bubbles: true, cancelable: true}); }
+    try { Object.defineProperty(ev, 'keyCode', {get: function () { return code; }}); }
+    catch (e) { ev.keyCode = code; }
+    try { Object.defineProperty(ev, 'which', {get: function () { return code; }}); }
+    catch (e) { ev.which = code; }
+    try { ev.key = ''; } catch (e) {}
+    window.dispatchEvent(ev);
+    var active = document.activeElement;
+    if (active && active !== document.body && active.dispatchEvent) active.dispatchEvent(ev);
+  }
+
+  var held = {};
+  function press(el) {
+    var code = parseInt(el.getAttribute('data-key'), 10);
+    if (held[code]) return;
+    held[code] = true;
+    el.classList.add('cne-active');
+    fire('keydown', code);
+  }
+  function release(el) {
+    var code = parseInt(el.getAttribute('data-key'), 10);
+    if (!held[code]) return;
+    held[code] = false;
+    el.classList.remove('cne-active');
+    // Flixel samples key state on frame boundaries, and a tap is shorter than a
+    // frame, so the engine would never see justPressed. Hold the key down a bit.
+    setTimeout(function () { fire('keyup', code); }, 90);
+  }
+
+  Array.prototype.forEach.call(pad.querySelectorAll('.cne-btn'), function (el) {
+    el.addEventListener('touchstart', function (e) { e.preventDefault(); press(el); }, {passive: false});
+    el.addEventListener('touchend', function (e) { e.preventDefault(); release(el); }, {passive: false});
+    el.addEventListener('touchcancel', function (e) { e.preventDefault(); release(el); }, {passive: false});
+    el.addEventListener('mousedown', function (e) { e.preventDefault(); press(el); });
+    el.addEventListener('mouseup', function (e) { e.preventDefault(); release(el); });
+    el.addEventListener('mouseleave', function () { release(el); });
+  });
+})();
+</script>
+
+<script id="cne-audio-unlock">
+(function(){
+  function unlock(){
+    try{
+      var H=window.Howler; if(!H) return;
+      if(H.ctx && H.ctx.state!=="running") H.ctx.resume();
+      if(typeof H._autoUnlock==="function") H._autoUnlock();
+      if(H._howls){
+        for(var i=0;i<H._howls.length;i++){
+          var h=H._howls[i];
+          try{
+            if(!h || !h._sounds) continue;
+            // only the looping track is restarted, never the one shots
+            for(var j=0;j<h._sounds.length;j++){
+              var snd=h._sounds[j];
+              if(snd && snd._paused && snd._loop){ h.play(); break; }
+            }
+          }catch(e){}
+        }
+      }
+    }catch(e){}
+  }
+  ['pointerdown','touchstart','touchend','mousedown','click','keydown'].forEach(function(e){document.addEventListener(e,unlock,true);});
+  var n=0,t=setInterval(function(){unlock();if(++n>120)clearInterval(t);},250);
+})();
+</script>
+
+<script>
+(function () {
+  if (window.__cneGateInstalled) return;
+  window.__cneGateInstalled = true;
+
+  // every asset is pulled into an in-memory disk once; the engine then loads
+  // from these blob urls (or the warmed browser cache) instead of the network
+  window.__CNE_FS_MAP = window.__CNE_FS_MAP || {};
+  window.__CNE_FS_TEXT = window.__CNE_FS_TEXT || {};
+  window.__CNE_FS_IMAGES = window.__CNE_FS_IMAGES || {};
+  window.__CNE_FS_url = function (path) {
+    if (!path) return null;
+    var k = String(path).replace(/^\.\//, '');
+    var m = window.__CNE_FS_MAP;
+    var hit = m[k] || m[decodeURIComponent(k)];
+    // the disk keeps the manifest prefix while callers hand over plain paths
+    if (!hit && k.indexOf('assets/') !== 0) hit = m['assets/' + k];
+    if (!hit && k.indexOf('assets/') !== 0) hit = m['assets/' + decodeURIComponent(k)];
+    return hit || null;
+  };
+
+  window.__CNE_FS_prepareAll = function (onProgress) {
+    var list = window.__CNE_ASSETS || [];
+    var paths = [], seen = {};
+    for (var i = 0; i < list.length; i++) {
+      var id = list[i] && list[i].id;
+      if (!id) continue;
+      var p = decodeURIComponent(id);
+      if (!/\.(png|jpe?g|gif|webp|ttf|otf|woff2?|txt|json|xml|hx|frag|vert)$/i.test(p)) continue;
+      if (!seen[p]) { seen[p] = 1; paths.push(p); }
+    }
+    var total = paths.length, done = 0, idx = 0, failed = 0;
+    var store = Promise.resolve(null);
+
+    // plain fetch into memory blobs: a cache.match per file made the first boot
+    // crawl through 990 disk lookups, which is exactly what felt like a freeze
+    function loadOne(url) {
+      return fetch(url).then(function (r) {
+        if (!r.ok) throw 0;
+        return r.blob();
+      });
+    }
+
+    return store.then(function (cache) {
+      function next() {
+        if (idx >= total) return Promise.resolve();
+        var p = paths[idx++], url = './' + p;
+        if (window.__CNE_FS_MAP[p]) { done++; if (onProgress) onProgress(done, total, failed); return next(); }
+        return loadOne(url).then(function (b) {
+          window.__CNE_FS_MAP[p] = URL.createObjectURL(b);
+          // text can be read once now and handed out synchronously later
+          if (/\.(txt|json|xml|hx)$/i.test(p)) {
+            return b.text().then(function (t) { window.__CNE_FS_TEXT[p] = t; });
+          }
+        }).catch(function () {
+          failed++;
+          window.__CNE_FAILED = window.__CNE_FAILED || [];
+          if (window.__CNE_FAILED.length < 20) window.__CNE_FAILED.push(p);
+          if (window.console) console.warn('[cne] failed', p);
+        }).then(function () {
+          done++;
+          if (onProgress) onProgress(done, total, failed);
+          return next();
+        });
+      }
+      var ws = [];
+      for (var w = 0; w < 6; w++) ws.push(next());
+      return Promise.all(ws).then(function () { return failed; });
+    });
+  };
+
+  window.__cneStart = function () {
+    if (window.__cneStarted) return;
+    window.__cneStarted = true;
+    var gate = document.getElementById('cne-gate');
+    var logEl = document.getElementById('cne-log');
+    var statusEl = document.getElementById('cne-status');
+    function log(msg) { var t = new Date().toLocaleTimeString(); var line = '[' + t + '] ' + msg; if (logEl) { logEl.textContent += '
+' + line; logEl.scrollTop = logEl.scrollHeight; } if (window.console) console.log('[cne] ' + msg); }
+    function status(msg) { if (window.console) console.log('[cne] ' + msg); if (statusEl) statusEl.textContent = msg; }
+    function finish() {
+      log('finish() called');
+      if (gate && gate.parentNode) { log('removing gate'); gate.parentNode.removeChild(gate); }
+      if (window.__cneEmbed) { log('calling __cneEmbed'); window.__cneEmbed(); } else { log('__cneEmbed not defined'); }
+    }
+    log('__cneStart entered');
+    if (!gate) { log('gate not found'); finish(); return; }
+    if (!window.__CNE_FS_prepareAll) { log('__CNE_FS_prepareAll not defined'); finish(); return; }
+    status('正在准备资源...');
+    window.__CNE_FS_prepareAll(function (done, total, failed) {
+      var msg = '正在载入资源 ' + done + ' / ' + total + (failed ? ' 失败 ' + failed : '');
+      status(msg);
+      log('progress: ' + msg);
+    }).then(
+      function() { log('prepareAll resolved, calling finish'); finish(); },
+      function(err) { log('prepareAll rejected: ' + err); finish(); }
+    );
+  };
+
+  document.addEventListener('pointerdown', window.__cneStart, true);
+  document.addEventListener('keydown', window.__cneStart, true);
+})();
+</script>
+<div id="cne-gate" style="position:fixed;inset:0;z-index:2147483640;display:flex;align-items:center;justify-content:center;background:#0d0d12;color:#e8e8f0;font:600 20px system-ui,sans-serif;cursor:pointer;user-select:none;text-align:center"><div>点击开始<br><span style="font:400 13px system-ui,sans-serif;opacity:.65">tap to start</span><div id="cne-status" style="margin-top:8px;font:400 12px system-ui,sans-serif;opacity:.8"></div><div id="cne-log" style="margin-top:8px;font:400 11px monospace;opacity:.7;max-height:120px;overflow:auto;text-align:left"></div></div></div>
+</body>
+</html>
