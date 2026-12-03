@@ -93,7 +93,7 @@ GATE = """<script>
   window.__cneStart = function () {
     if (window.__cneStarted) return;
     window.__cneStarted = true;
-    var gate = document.getElementById('cne-gate');
+    var gate = document.getElement byId('cne-gate');
     var logEl = document.getElementById('cne-log');
     var statusEl = document.getElementById('cne-status');
     function log(msg) { var t = new Date().toLocaleTimeString(); var line = '[' + t + '] ' + msg; if (logEl) { logEl.textContent += '
@@ -106,8 +106,16 @@ GATE = """<script>
     }
     log('__cneStart entered');
     if (!gate) { log('gate not found'); finish(); return; }
-    log('calling finish()');
-    finish();
+    if (!window.__CNE_FS_prepareAll) { log('__CNE_FS_prepareAll not defined'); finish(); return; }
+    status('正在准备资源...');
+    window.__CNE_FS_prepareAll(function (done, total, failed) {
+      var msg = '正在载入资源 ' + done + ' / ' + total + (failed ? ' 失败 ' + failed : '');
+      status(msg);
+      log('progress: ' + msg);
+    }).then(
+      function() { log('prepareAll resolved, calling finish'); finish(); },
+      function(err) { log('prepareAll rejected: ' + err); finish(); }
+    );
   };
 
   document.addEventListener('pointerdown', window.__cneStart, true);
